@@ -5,10 +5,26 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta
       name="description"
-      content="Travis Sieck builds calm, useful software, ambient interfaces, and humane tools shaped by manufacturing systems and operations experience."
+      content="Travis Sieck builds focused software, ambient interfaces, and practical tools shaped by a decade in manufacturing operations."
     />
     <meta name="theme-color" content="#101511" />
-    <title>Travis Sieck | Calm Computing</title>
+    <meta property="og:title" content="Travis Sieck | Systems-minded software builder" />
+    <meta
+      property="og:description"
+      content="Tools for focus, curiosity, and real work."
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://sieck.dev/" />
+    <title>Travis Sieck | Systems-minded software builder</title>
+    <script>
+      (() => {
+        const saved = localStorage.getItem("sieck-theme");
+        const theme = saved === "light" || saved === "dark"
+          ? saved
+          : matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
+        document.documentElement.dataset.theme = theme;
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>

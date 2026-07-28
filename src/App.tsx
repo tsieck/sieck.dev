@@ -1,112 +1,127 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useState, type KeyboardEvent } from "react";
 import {
   ArrowDown,
   ArrowRight,
-  ExternalLink,
+  ArrowUpRight,
   Github,
-  Leaf,
-  Mail,
   Moon,
-  Play,
   Sun,
 } from "lucide-react";
 import {
-  contactLinks,
-  focusItems,
   navItems,
-  principles,
   projects,
+  type Project,
 } from "./content";
 
-const emailHref = "mailto:travis@sieck.dev";
+type Theme = "dark" | "light";
+
 const emailAddress = "travis@sieck.dev";
+const emailHref = `mailto:${emailAddress}`;
 
-function EmailLink({
-  children,
-  className,
-}: {
-  children: ReactNode;
-  className: string;
-}) {
-  const [copied, setCopied] = useState(false);
+const rainpaneDemos = [
+  {
+    id: "overview",
+    label: "Full desktop",
+    title: "Atmosphere across the workspace",
+    caption:
+      "Rainpane's demo window and weather modes running across a complete desktop scene.",
+    src: "/media/rainpane-overview.mp4",
+    poster: "/media/rainpane-overview-poster.png",
+  },
+  {
+    id: "focus",
+    label: "Focus clarity",
+    title: "Weather around the active window",
+    caption:
+      "The active GitHub window stays clear while rain, fog, and glass remain present elsewhere.",
+    src: "/media/rainpane-focus.mp4",
+    poster: "/media/rainpane-focus-poster.png",
+  },
+] as const;
 
-  async function handleClick() {
-    try {
-      await navigator.clipboard.writeText(emailAddress);
-      setCopied(true);
-      window.setTimeout(() => setCopied(false), 1800);
-    } catch {
-      setCopied(false);
-    }
-  }
-
-  return (
-    <a
-      href={emailHref}
-      onClick={handleClick}
-      className={className}
-      aria-label={`Email Travis Sieck at ${emailAddress}`}
-      title={`Email ${emailAddress}`}
-    >
-      {children}
-      <span className="sr-only">{copied ? "Email address copied" : ""}</span>
-      {copied ? <span className="email-feedback">Copied</span> : null}
-    </a>
-  );
+function getInitialTheme(): Theme {
+  const stored = window.localStorage.getItem("sieck-theme");
+  if (stored === "dark" || stored === "light") return stored;
+  return "light";
 }
 
-function AmbientScene() {
-  return (
-    <div className="ambient-scene" aria-hidden="true">
-      <div className="ambient-glow ambient-glow-a" />
-      <div className="ambient-glow ambient-glow-b" />
-      <div className="ambient-plane" />
-    </div>
-  );
+function useRevealOnScroll() {
+  useEffect(() => {
+    const elements = Array.from(document.querySelectorAll<HTMLElement>("[data-reveal]"));
+    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    if (reduceMotion || !("IntersectionObserver" in window)) {
+      elements.forEach((element) => element.setAttribute("data-visible", "true"));
+      return;
+    }
+
+    document.documentElement.classList.add("reveal-enabled");
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (!entry.isIntersecting) return;
+          entry.target.setAttribute("data-visible", "true");
+          observer.unobserve(entry.target);
+        });
+      },
+      { rootMargin: "0px 0px -8%", threshold: 0.12 },
+    );
+
+    elements.forEach((element) => observer.observe(element));
+
+    return () => {
+      observer.disconnect();
+      document.documentElement.classList.remove("reveal-enabled");
+    };
+  }, []);
 }
 
 function Header({
   theme,
   onToggleTheme,
 }: {
-  theme: "dark" | "light";
+  theme: Theme;
   onToggleTheme: () => void;
 }) {
   const isDark = theme === "dark";
 
   return (
-    <header className="fixed inset-x-0 top-0 z-50 border-b border-white/5 bg-graphite-950/70 backdrop-blur-xl">
-      <nav
-        className="mx-auto flex max-w-7xl items-center justify-between px-5 py-4 sm:px-8"
-        aria-label="Main navigation"
-      >
-        <div className="flex items-center gap-3">
-          <button
-            type="button"
-            className="theme-toggle"
-            onClick={onToggleTheme}
-            aria-label={`Switch to ${isDark ? "light" : "dark"} theme`}
-            title={`Switch to ${isDark ? "light" : "dark"} theme`}
-          >
-            {isDark ? <Moon size={17} aria-hidden="true" /> : <Sun size={17} aria-hidden="true" />}
-          </button>
-          <span className="font-mono text-sm text-stone-200">sieck.dev</span>
-        </div>
-        <div className="hidden items-center gap-7 md:flex">
-          {navItems.map((item) => (
-            <a
-              key={item.href}
-              href={item.href}
-              className="text-sm text-stone-400 transition hover:text-grove-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-grove-300"
+    <header className="site-header">
+      <nav className="header-inner" aria-label="Main navigation">
+        <a className="brand" href="#top" aria-label="Travis Sieck, back to top">
+          <span className="brand-name">Travis Sieck</span>
+          <span className="brand-domain">sieck.dev</span>
+        </a>
+
+        <div className="header-menu">
+          <div className="nav-links">
+            {navItems.map((item) => (
+              <a key={item.href} href={item.href}>
+                {item.label}
+              </a>
+            ))}
+          </div>
+
+          <div className="header-actions">
+            <button
+              type="button"
+              className="icon-button"
+              onClick={onToggleTheme}
+              aria-label={`Switch to ${isDark ? "light" : "dark"} theme`}
+              title={`Switch to ${isDark ? "light" : "dark"} theme`}
             >
-              {item.label}
+              {isDark ? (
+                <Sun size={17} strokeWidth={1.6} aria-hidden="true" />
+              ) : (
+                <Moon size={17} strokeWidth={1.6} aria-hidden="true" />
+              )}
+            </button>
+            <a className="header-contact" href={emailHref}>
+              <span>Say hello</span>
+              <ArrowUpRight size={15} strokeWidth={1.7} aria-hidden="true" />
             </a>
-          ))}
+          </div>
         </div>
-        <EmailLink className="inline-flex h-10 items-center gap-2 rounded-md border border-ember-300/30 bg-ember-300/10 px-3 text-sm font-medium text-ember-300 transition hover:border-ember-300/60 hover:bg-ember-300/15 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ember-300">
-          <Mail size={16} aria-hidden="true" />
-          <span>Email</span>
-        </EmailLink>
       </nav>
     </header>
   );
@@ -114,217 +129,193 @@ function Header({
 
 function Hero() {
   return (
-    <section
-      id="top"
-      className="relative isolate min-h-[96svh] overflow-hidden border-b border-white/10 bg-graphite-950"
-    >
-      <AmbientScene />
-      <div className="relative z-10 mx-auto flex min-h-[96svh] max-w-7xl items-center px-5 pb-16 pt-28 sm:px-8 lg:pb-20">
-        <div className="max-w-3xl">
-          <p className="hero-identity">
-            <Leaf size={14} aria-hidden="true" />
-            Systems-minded builder
+    <section id="top" className="hero">
+      <div className="hero-inner">
+        <div className="hero-copy" data-reveal>
+          <p className="hero-kicker">Software / Ambient interfaces / Systems</p>
+          <h1>Travis Sieck</h1>
+          <p className="hero-statement">Calm software for real work.</p>
+          <p className="hero-summary">
+            A decade in manufacturing operations, now applied to focused tools
+            and humane interfaces.
           </p>
-          <h1 className="max-w-4xl text-balance text-5xl font-semibold leading-[0.98] text-stone-50 sm:text-6xl lg:text-7xl">
-            Travis Sieck
-          </h1>
-          <p className="mt-6 max-w-2xl text-balance text-2xl leading-tight text-grove-300 sm:text-3xl">
-            Calm computing, ambient tools, and humane software.
-          </p>
-          <p className="mt-6 max-w-xl text-lg leading-8 text-stone-300">
-            I make small, focused tools shaped by manufacturing operations, process
-            design, and a bias toward software that quietly supports the work instead
-            of taking over the room.
-          </p>
-          <div className="mt-9 flex flex-col gap-3 sm:flex-row">
-            <EmailLink className="button-primary">
-              <Mail size={18} aria-hidden="true" />
-              <span>Email me</span>
-            </EmailLink>
-            <a href="#projects" className="button-secondary">
-              <ArrowDown size={18} aria-hidden="true" />
-              <span>Explore work</span>
+          <div className="hero-actions" aria-label="Primary actions">
+            <a className="cta-button cta-button-primary" href="#rainpane">
+              Explore Rainpane
+              <ArrowDown size={16} strokeWidth={1.8} aria-hidden="true" />
+            </a>
+            <a className="cta-button cta-button-secondary" href="#projects">
+              See all work
+              <ArrowRight size={15} strokeWidth={1.8} aria-hidden="true" />
             </a>
           </div>
         </div>
-      </div>
-    </section>
-  );
-}
 
-function Philosophy() {
-  return (
-    <section id="philosophy" className="section-shell">
-      <div className="section-kicker">About / Philosophy</div>
-      <div className="grid gap-10 lg:grid-cols-[0.85fr_1.15fr] lg:gap-16">
-        <h2 className="section-title">
-          Building software with the instincts of someone who has lived inside real
-          systems.
-        </h2>
-        <div className="space-y-6 text-lg leading-8 text-stone-300">
-          <p>
-            My background is manufacturing operations: practical systems, daily
-            constraints, messy workflows, and the kind of problem solving that has to
-            survive contact with people and machines.
-          </p>
-          <p>
-            I am learning software seriously by building in public, shipping small
-            tools, and using AI-assisted development as a way to move from idea to
-            working artifact without losing the thread of craft.
-          </p>
-          <p>
-            The throughline is calm computing: interfaces that reduce friction, support
-            focus, and make computers feel a little more natural to live with.
-          </p>
+        <div className="hero-collage" aria-label="Selected project previews" data-reveal>
+          <a
+            className="collage-item collage-rainpane"
+            href="#rainpane"
+            aria-label="Explore Rainpane"
+          >
+            <img
+              src="/media/rainpane-overview-poster.png"
+              width="1200"
+              height="593"
+              alt="Rainpane rendering weather across a London desktop."
+              fetchPriority="high"
+            />
+            <span>Rainpane</span>
+          </a>
+          <a
+            className="collage-item collage-alicante"
+            href="https://tsieck.github.io/Alicante-Archive/"
+            target="_blank"
+            rel="noreferrer"
+            aria-label="Open Alicante Archive"
+          >
+            <img
+              src="/media/alicante-project.jpg"
+              width="1440"
+              height="900"
+              alt="Alicante Archive homepage."
+            />
+            <span>Alicante Archive</span>
+          </a>
+          <a
+            className="collage-item collage-prime"
+            href="https://tsieck.github.io/Prime-Bloom/"
+            target="_blank"
+            rel="noreferrer"
+            aria-label="Open Prime Bloom"
+          >
+            <img
+              src="/media/prime-bloom-project.jpg"
+              width="1440"
+              height="900"
+              alt="Prime Bloom opening screen."
+            />
+            <span>Prime Bloom</span>
+          </a>
         </div>
       </div>
     </section>
   );
 }
 
-function Projects() {
+function ProjectLinks({ project }: { project: Project }) {
   return (
-    <section id="projects" className="section-shell border-y border-white/10 bg-graphite-900/60">
-      <div className="section-kicker">Featured Projects</div>
-      <div className="mb-10 flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
-        <h2 className="section-title max-w-3xl">
-          Small tools, archives, and interfaces with a bias toward usefulness.
-        </h2>
-        <a href={emailHref} className="quiet-link">
-          <span>Ask about current work</span>
-          <ArrowRight size={16} aria-hidden="true" />
+    <div className="project-actions">
+      {project.detailUrl ? (
+        <a className="inline-link" href={project.detailUrl}>
+          View case study
+          <ArrowRight size={15} strokeWidth={1.7} aria-hidden="true" />
         </a>
-      </div>
-      <div className="grid gap-4 lg:grid-cols-3">
-        {projects.map((project) => (
-          <article key={project.name} className="project-card">
-            <div>
-              <p className="font-mono text-xs uppercase tracking-[0.16em] text-grove-300/85">
-                {project.eyebrow}
-              </p>
-              <h3 className="mt-4 text-2xl font-semibold text-stone-50">{project.name}</h3>
-              <p className="mt-4 leading-7 text-stone-300">{project.description}</p>
-            </div>
-            <div className="mt-8 flex flex-wrap items-center gap-2">
-              <span className="tag">{project.status}</span>
-              <span className="tag tag-muted">{project.signal}</span>
-              <a href={project.repoUrl} className="project-link" aria-label={`View ${project.name} on GitHub`}>
-                <Github size={15} aria-hidden="true" />
-                <span>GitHub</span>
-              </a>
-              {project.detailUrl ? (
-                <a
-                  href={project.detailUrl}
-                  className="project-link project-link-live"
-                  aria-label={`Watch the ${project.name} demo`}
-                >
-                  <Play size={15} aria-hidden="true" />
-                  <span>Watch demo</span>
-                </a>
-              ) : null}
-              {project.siteUrl ? (
-                <a
-                  href={project.siteUrl}
-                  className="project-link project-link-live"
-                  aria-label={`Visit the live ${project.name} site`}
-                >
-                  <ExternalLink size={15} aria-hidden="true" />
-                  <span>Live site</span>
-                </a>
-              ) : null}
-            </div>
-          </article>
-        ))}
-      </div>
-    </section>
+      ) : null}
+      {project.siteUrl ? (
+        <a
+          className="inline-link"
+          href={project.siteUrl}
+          target="_blank"
+          rel="noreferrer"
+        >
+          Visit site
+          <ArrowUpRight size={15} strokeWidth={1.7} aria-hidden="true" />
+        </a>
+      ) : null}
+      <a
+        className="inline-link inline-link-muted"
+        href={project.repoUrl}
+        target="_blank"
+        rel="noreferrer"
+      >
+        <Github size={15} strokeWidth={1.7} aria-hidden="true" />
+        Source
+      </a>
+    </div>
   );
 }
 
-function RainpaneFeature() {
-  return (
-    <section id="rainpane" className="section-shell">
-      <div className="section-kicker">Rainpane Demo</div>
-      <div className="grid gap-10 lg:grid-cols-[0.8fr_1.2fr] lg:gap-16">
-        <div>
-          <h2 className="section-title">Ambient weather for the desktop, tuned around focus.</h2>
-          <p className="mt-6 text-lg leading-8 text-stone-300">
-            Rainpane adds rain, fog, and soft glass effects over the desktop while
-            keeping the active work area readable. The important part is restraint:
-            atmosphere at the edges, clarity where the work is happening.
-          </p>
-          <div className="mt-7 flex flex-wrap gap-2">
-            <a href="https://github.com/tsieck/rainpane" className="project-link">
-              <Github size={15} aria-hidden="true" />
-              <span>GitHub</span>
-            </a>
-            <a
-              href="https://github.com/tsieck/rainpane/releases"
-              className="project-link project-link-live"
-            >
-              <ExternalLink size={15} aria-hidden="true" />
-              <span>Releases</span>
-            </a>
-          </div>
-        </div>
-        <div className="space-y-5">
-          <article className="video-card">
-            <div className="video-copy">
-              <p className="font-mono text-xs uppercase tracking-[0.16em] text-grove-300">
-                Full desktop mode
-              </p>
-              <h3>Overview</h3>
-            </div>
-            <video
-              controls
-              muted
-              playsInline
-              preload="metadata"
-              poster="/media/rainpane-overview-poster.png"
-            >
-              <source src="/media/rainpane-overview.mp4" type="video/mp4" />
-            </video>
-          </article>
-          <article className="video-card">
-            <div className="video-copy">
-              <p className="font-mono text-xs uppercase tracking-[0.16em] text-grove-300">
-                Focus clarity
-              </p>
-              <h3>GitHub repo focus pane</h3>
-            </div>
-            <video
-              controls
-              muted
-              playsInline
-              preload="metadata"
-              poster="/media/rainpane-focus-poster.png"
-            >
-              <source src="/media/rainpane-focus.mp4" type="video/mp4" />
-            </video>
-          </article>
-        </div>
-      </div>
-    </section>
-  );
-}
+function ProjectShowcase() {
+  const [activeProjectNumber, setActiveProjectNumber] = useState(projects[0].number);
+  const activeProject =
+    projects.find((project) => project.number === activeProjectNumber) ?? projects[0];
+  const destination =
+    activeProject.detailUrl ?? activeProject.siteUrl ?? activeProject.repoUrl;
+  const isExternal = !activeProject.detailUrl;
 
-function Principles() {
   return (
-    <section id="principles" className="section-shell">
-      <div className="section-kicker">Operating Principles</div>
-      <div className="grid gap-10 lg:grid-cols-[0.8fr_1.2fr] lg:gap-16">
-        <h2 className="section-title">
-          The kind of software I want to make, and the standard I want to hold it to.
-        </h2>
-        <div className="grid gap-4 md:grid-cols-3 lg:grid-cols-1 xl:grid-cols-3">
-          {principles.map((principle) => {
-            const Icon = principle.icon;
+    <section id="projects" className="section work-section">
+      <header className="section-intro" data-reveal>
+        <p className="section-label">Selected work</p>
+        <h2>Made to be used.</h2>
+        <p>Open a project, try it, or inspect the source.</p>
+      </header>
+
+      <div className="work-gallery" data-reveal>
+        <a
+          key={activeProject.number}
+          className="work-preview"
+          href={destination}
+          target={isExternal ? "_blank" : undefined}
+          rel={isExternal ? "noreferrer" : undefined}
+          aria-label={`${isExternal ? "Open" : "Explore"} ${activeProject.name}`}
+        >
+          <img
+            src={activeProject.image}
+            width={activeProject.imageWidth}
+            height={activeProject.imageHeight}
+            alt={activeProject.imageAlt}
+          />
+          <span className="work-preview-action">
+            {isExternal ? "Open project" : "Explore project"}
+            {isExternal ? (
+              <ArrowUpRight size={16} strokeWidth={1.7} aria-hidden="true" />
+            ) : (
+              <ArrowRight size={16} strokeWidth={1.7} aria-hidden="true" />
+            )}
+          </span>
+        </a>
+
+        <div className="project-index" aria-label="Project selection">
+          {projects.map((project) => {
+            const isActive = activeProject.number === project.number;
+
             return (
-              <article key={principle.title} className="principle-card">
-                <Icon size={22} className="text-ember-300" aria-hidden="true" />
-                <h3 className="mt-5 text-xl font-semibold text-stone-50">
-                  {principle.title}
-                </h3>
-                <p className="mt-3 leading-7 text-stone-300">{principle.description}</p>
+              <article
+                className="project-index-item"
+                data-active={isActive}
+                key={project.number}
+              >
+                <button
+                  type="button"
+                  className="project-selector"
+                  aria-expanded={isActive}
+                  onClick={() => setActiveProjectNumber(project.number)}
+                  onFocus={() => setActiveProjectNumber(project.number)}
+                  onPointerEnter={() => setActiveProjectNumber(project.number)}
+                >
+                  <span className="project-number">{project.number}</span>
+                  <span>
+                    <strong>{project.name}</strong>
+                    <small>{project.category}</small>
+                  </span>
+                  <ArrowRight
+                    size={17}
+                    strokeWidth={1.6}
+                    aria-hidden="true"
+                  />
+                </button>
+
+                {isActive ? (
+                  <div className="project-index-detail">
+                    <p>{project.description}</p>
+                    <div className="project-meta">
+                      <span>{project.status}</span>
+                      <span>{project.year}</span>
+                    </div>
+                    <ProjectLinks project={project} />
+                  </div>
+                ) : null}
               </article>
             );
           })}
@@ -334,31 +325,132 @@ function Principles() {
   );
 }
 
-function CurrentFocus() {
+function RainpaneFeature() {
+  const [activeDemoId, setActiveDemoId] = useState<
+    (typeof rainpaneDemos)[number]["id"]
+  >("overview");
+  const activeDemo =
+    rainpaneDemos.find((demo) => demo.id === activeDemoId) ?? rainpaneDemos[0];
+
+  const handleTabKeyDown = (
+    event: KeyboardEvent<HTMLButtonElement>,
+    currentIndex: number,
+  ) => {
+    if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+    event.preventDefault();
+    const direction = event.key === "ArrowRight" ? 1 : -1;
+    const nextIndex =
+      (currentIndex + direction + rainpaneDemos.length) % rainpaneDemos.length;
+    setActiveDemoId(rainpaneDemos[nextIndex].id);
+
+    const tabs = event.currentTarget.parentElement?.querySelectorAll<HTMLButtonElement>(
+      '[role="tab"]',
+    );
+    tabs?.[nextIndex]?.focus();
+  };
+
   return (
-    <section id="focus" className="section-shell border-y border-white/10 bg-graphite-900/60">
-      <div className="section-kicker">Current Focus</div>
-      <div className="grid gap-10 lg:grid-cols-[1fr_1fr] lg:gap-16">
+    <section id="rainpane" className="rainpane-section">
+      <div className="section rainpane-inner">
+        <header className="rainpane-intro" data-reveal>
+          <div>
+            <p className="section-label">Project 01 / Rainpane</p>
+            <h2>See Rainpane in motion.</h2>
+          </div>
+          <div className="rainpane-story">
+            <p>
+              Choose a demo, then try the alpha build. The active window stays clear
+              while rain, fog, and glass remain present everywhere else.
+            </p>
+            <div className="project-actions">
+              <a
+                className="inline-link"
+                href="https://github.com/tsieck/rainpane/releases"
+                target="_blank"
+                rel="noreferrer"
+              >
+                Download alpha
+                <ArrowUpRight size={15} strokeWidth={1.7} aria-hidden="true" />
+              </a>
+              <a
+                className="inline-link inline-link-muted"
+                href="https://github.com/tsieck/rainpane"
+                target="_blank"
+                rel="noreferrer"
+              >
+                <Github size={15} strokeWidth={1.7} aria-hidden="true" />
+                Source
+              </a>
+            </div>
+          </div>
+        </header>
+
+        <figure className="demo-player" data-reveal>
+          <div className="demo-toolbar">
+            <div className="demo-tabs" role="tablist" aria-label="Rainpane demos">
+              {rainpaneDemos.map((demo, index) => (
+                <button
+                  id={`demo-tab-${demo.id}`}
+                  key={demo.id}
+                  type="button"
+                  role="tab"
+                  aria-controls={`demo-panel-${demo.id}`}
+                  aria-selected={activeDemo.id === demo.id}
+                  tabIndex={activeDemo.id === demo.id ? 0 : -1}
+                  onClick={() => setActiveDemoId(demo.id)}
+                  onKeyDown={(event) => handleTabKeyDown(event, index)}
+                >
+                  {demo.label}
+                </button>
+              ))}
+            </div>
+            <span>{activeDemo.title}</span>
+          </div>
+
+          <div
+            id={`demo-panel-${activeDemo.id}`}
+            role="tabpanel"
+            aria-labelledby={`demo-tab-${activeDemo.id}`}
+            className="demo-panel"
+          >
+            <video
+              key={activeDemo.src}
+              controls
+              muted
+              playsInline
+              preload="none"
+              poster={activeDemo.poster}
+              aria-label={activeDemo.title}
+            >
+              <source src={activeDemo.src} type="video/mp4" />
+            </video>
+          </div>
+          <figcaption>{activeDemo.caption}</figcaption>
+        </figure>
+      </div>
+    </section>
+  );
+}
+
+function About() {
+  return (
+    <section id="about" className="section about-section">
+      <div className="about-brief" data-reveal>
         <div>
-          <h2 className="section-title">Learning by shipping quiet, useful things.</h2>
-          <p className="mt-6 text-lg leading-8 text-stone-300">
-            I am most interested in the space between practical operations knowledge
-            and new interface possibilities: tools that know when to help, when to
-            disappear, and how to make the next action feel obvious.
-          </p>
+          <p className="section-label">About</p>
+          <h2>Built from the workflow out.</h2>
         </div>
-        <div className="space-y-4">
-          {focusItems.map((item, index) => (
-            <article key={item.title} className="focus-row">
-              <span className="font-mono text-sm text-ember-300">
-                {String(index + 1).padStart(2, "0")}
-              </span>
-              <div>
-                <h3 className="text-xl font-semibold text-stone-50">{item.title}</h3>
-                <p className="mt-2 leading-7 text-stone-300">{item.description}</p>
-              </div>
-            </article>
-          ))}
+        <div className="about-copy">
+          <p>
+            Before software, I spent a decade in manufacturing operations: resolving
+            handoffs, tracing constraints, and building systems that had to work for
+            real people under real pressure.
+          </p>
+          <p>
+            That experience still shapes every product here. Start with the actual
+            workflow, remove what people should not have to manage, and ship something
+            useful.
+          </p>
         </div>
       </div>
     </section>
@@ -367,62 +459,61 @@ function CurrentFocus() {
 
 function Footer() {
   return (
-    <footer id="contact" className="px-5 py-16 sm:px-8">
-      <div className="mx-auto max-w-7xl">
-        <div className="grid gap-10 border-t border-white/10 pt-10 lg:grid-cols-[1fr_1fr]">
+    <footer id="contact" className="site-footer">
+      <div className="footer-inner">
+        <div className="footer-main" data-reveal>
+          <p className="section-label">Start a conversation</p>
+          <h2>Let&apos;s make something useful.</h2>
+          <a className="footer-email" href={emailHref}>
+            <span>{emailAddress}</span>
+            <ArrowUpRight size={34} strokeWidth={1.3} aria-hidden="true" />
+          </a>
+        </div>
+
+        <div className="footer-bottom">
+          <p>Travis Sieck / Colorado</p>
           <div>
-            <p className="font-mono text-sm text-grove-300">sieck.dev</p>
-            <h2 className="mt-4 max-w-xl text-3xl font-semibold text-stone-50 sm:text-4xl">
-              I build calm, useful software for people who want technology to feel
-              less noisy and more human.
-            </h2>
-          </div>
-          <div className="flex flex-col gap-3 lg:items-end">
-            {contactLinks.map((link) => {
-              const Icon = link.icon;
-              return link.href.startsWith("mailto:") ? (
-                <EmailLink key={link.href} className="footer-link">
-                  <Icon size={17} aria-hidden="true" />
-                  <span>{link.label}</span>
-                </EmailLink>
-              ) : (
-                <a key={link.href} href={link.href} className="footer-link">
-                  <Icon size={17} aria-hidden="true" />
-                  <span>{link.label}</span>
-                </a>
-              );
-            })}
+            <a
+              href="https://github.com/tsieck"
+              target="_blank"
+              rel="noreferrer"
+            >
+              GitHub
+            </a>
+            <a href="#top">Back to top</a>
           </div>
         </div>
-        <p className="mt-12 text-sm text-stone-500">
-          Built as a static site with React, TypeScript, Vite, and Tailwind CSS.
-        </p>
       </div>
     </footer>
   );
 }
 
 export default function App() {
-  const [theme, setTheme] = useState<"dark" | "light">("dark");
+  const [theme, setTheme] = useState<Theme>(getInitialTheme);
+  useRevealOnScroll();
 
   useEffect(() => {
+    document.documentElement.dataset.theme = theme;
     document.documentElement.style.colorScheme = theme;
+    window.localStorage.setItem("sieck-theme", theme);
   }, [theme]);
 
-  function toggleTheme() {
-    setTheme((current) => (current === "dark" ? "light" : "dark"));
-  }
-
   return (
-    <div className="min-h-screen bg-graphite-950 text-stone-200" data-theme={theme}>
-      <Header theme={theme} onToggleTheme={toggleTheme} />
-      <main>
+    <div className="site-shell">
+      <a className="skip-link" href="#main">
+        Skip to content
+      </a>
+      <Header
+        theme={theme}
+        onToggleTheme={() =>
+          setTheme((value) => (value === "dark" ? "light" : "dark"))
+        }
+      />
+      <main id="main">
         <Hero />
-        <Philosophy />
-        <Projects />
+        <ProjectShowcase />
         <RainpaneFeature />
-        <Principles />
-        <CurrentFocus />
+        <About />
       </main>
       <Footer />
     </div>
