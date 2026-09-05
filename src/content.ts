@@ -25,13 +25,13 @@ export const projects: Project[] = [
     headline: "Define a process. Run a batch. Learn from the work.",
     category: "Manufacturing execution",
     description:
-      "A local manufacturing workspace for reusable operations, step-by-step batch execution, capacity planning, and production insights. Rebuilt from a tracker I originally made in Google Sheets and Apps Script, it brings that workflow into a typed web application with a transactional database, explicit step transitions, and editable operation templates.",
-    status: "Local app / React + SQLite",
+      "A manufacturing workspace for reusable operations, step-by-step batch execution, capacity planning, and production insights. Rebuilt from a tracker I originally made in Google Sheets and Apps Script. Explore the complete workflow in your own browser sandbox with fictional demo data—no account or installation needed.",
+    status: "Browser demo / Local app",
     year: "2026",
     repoUrl: "https://github.com/tsieck/MES-Lite",
     primaryLink: {
-      label: "Run it locally",
-      url: "https://github.com/tsieck/MES-Lite#quick-start",
+      label: "Try it in your browser",
+      url: "https://tsieck.github.io/MES-Lite/",
     },
     image: "/media/mes-lite-overview.jpg",
     imageAlt:

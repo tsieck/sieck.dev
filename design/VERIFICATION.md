@@ -59,3 +59,10 @@ The two location captions were removed at the user's request. The name and “So
 - Alicante Archive and Prime Bloom retain their matching project links.
 - The new window was checked at 1366 × 900 and 390 × 844; the phone viewport had no horizontal overflow (dialog client/scroll width both 335px).
 - No browser console errors were observed.
+
+## MES Lite browser demo update
+
+- Confirmed the current repository README links to `https://tsieck.github.io/MES-Lite/`.
+- Opened that public destination and verified the interactive operations workspace loads without a sign-in, showing its browser-local demo explanation.
+- Changed the primary portfolio action to “Try it in your browser,” updated the description and status, and retained the source link.
+- The production build and `git diff --check` passed. The local production preview showed the correct demo URL, updated copy, and loaded screenshot with no browser console errors.
