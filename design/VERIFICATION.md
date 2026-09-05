@@ -75,3 +75,12 @@ The two location captions were removed at the user's request. The name and “So
 - Local browser playback reached 12.8 seconds with readyState 4. Switching to Focus clarity loaded its existing 42.7-second clip in the paused state.
 - Checked the revised window at 1366 × 900 and 390 × 844; the mobile dialog client and scroll widths both measured 335px, with no document overflow.
 - Production build, whitespace checks, and browser console checks passed.
+
+## iPhone audio playback policy — 2026-09-05
+
+- Investigated a report of silent audio on iPhone. WebKit documents that Web Audio's default ambient session respects Silent Mode and recommends `navigator.audioSession.type = "playback"` for music: https://bugs.webkit.org/show_bug.cgi?id=237322#c6.
+- Drift now requests playback synchronously during the play action, before resuming its audio context, and restores the previous session type after stopping. Browsers without the optional API retain their existing startup path.
+- Five browser checks using the production engine and a simulated Audio Session API passed: synchronous selection, restoration after repeated start/stop, preservation of a later session choice, unsupported-browser fallback, and cleanup after rejected startup. These test policy handling, not physical iPhone output.
+- The existing real-time lifecycle checks passed, with both contexts closed. All 11 offline synthesis checks passed (default RMS 0.01506, peak 0.08144; maximum-controls peak 0.48518).
+- TypeScript/Vite production build, `git diff --check`, and browser console checks passed.
+- Physical iPhone testing remains outstanding. Silent Mode is the likely cause, not a confirmed diagnosis for the reported device.

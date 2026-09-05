@@ -33,6 +33,8 @@
   <pre id="results" role="status">Ready.</pre>
   <button id="lifecycle">Run lifecycle checks</button>
   <pre id="lifecycle-results" role="status">Ready.</pre>
+  <button id="playback-policy">Run playback policy checks</button>
+  <pre id="playback-policy-results" role="status">Ready.</pre>
   <script type="module">
     import {
       DriftEngine,
@@ -207,6 +209,94 @@
         await engine.stop();
       }
       control.disabled = false;
+    };
+
+    // Exercise the production engine with a simulated Audio Session API. These
+    // checks cover session ownership, not an iPhone's physical speaker output.
+    document.querySelector("#playback-policy").onclick = async (event) => {
+      const control = event.currentTarget;
+      const result = document.querySelector("#playback-policy-results");
+      const original = Object.getOwnPropertyDescriptor(
+        navigator,
+        "audioSession",
+      );
+      const passed = [];
+      let engine;
+      const check = (condition, title) => {
+        if (!condition) throw new Error(title);
+        passed.push(`PASS  ${title}`);
+      };
+      const create = (session) => {
+        Object.defineProperty(navigator, "audioSession", {
+          configurable: true,
+          value: session,
+        });
+        engine = new DriftEngine({ ...defaultSettings, volume: 0 }, 71207);
+        return engine;
+      };
+      control.disabled = true;
+      result.textContent = "Checking playback policy with a simulated API…";
+      try {
+        const session = { type: "auto" };
+        const first = create(session);
+        const starting = first.start();
+        check(
+          session.type === "playback",
+          "Requests playback synchronously on start",
+        );
+        await starting;
+        await first.start();
+        await first.stop();
+        await first.stop();
+        check(
+          session.type === "auto",
+          "Restores the previous session after repeated start and stop",
+        );
+
+        const second = create(session);
+        await second.start();
+        session.type = "ambient";
+        await second.stop();
+        check(
+          session.type === "ambient",
+          "Does not overwrite a later session choice",
+        );
+
+        const third = create(undefined);
+        await third.start();
+        check(
+          third.context.state === "running",
+          "Plays when the optional API is absent",
+        );
+        await third.stop();
+
+        const fourth = create(session);
+        fourth.context.resume = () =>
+          Promise.reject(new Error("Simulated resume failure"));
+        let rejected = false;
+        try {
+          await fourth.start();
+        } catch {
+          rejected = true;
+        }
+        await fourth.stop();
+        check(
+          rejected && session.type === "ambient",
+          "Failed startup can cleanly release its session",
+        );
+
+        result.className = "pass";
+        result.textContent = `${passed.join("\n")}\n\n${passed.length}/${passed.length} checks passed. Simulated policy; physical iPhone verification still required.`;
+      } catch (error) {
+        result.className = "fail";
+        result.textContent = `${passed.join("\n")}\nFAIL  ${error.stack}`;
+      } finally {
+        await engine?.stop();
+        if (original)
+          Object.defineProperty(navigator, "audioSession", original);
+        else delete navigator.audioSession;
+        control.disabled = false;
+      }
     };
   </script>
 </html>

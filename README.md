@@ -28,6 +28,8 @@ Open sound settings to adjust Warmth, Space, Wander, and Volume, or begin a new 
 
 The audio engine stays mounted through changes to the landscape, project windows, and interface visibility.
 
+On browsers with the Audio Session API, Drift requests `playback` when you press play so iPhone Silent Mode does not mute the music. It restores the previous session type when stopped. Older iOS versions without this API may still need Silent Mode turned off.
+
 ## Verification
 
 The development-only `/tests/audio.html` page contains offline signal and zero-volume lifecycle checks against the production sound engine. `design/VERIFICATION.md` records the actual checks performed. `design/DIRECTION.md` documents the design and generated image provenance.

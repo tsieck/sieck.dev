@@ -261,6 +261,7 @@ export class DriftEngine {
   private score: DriftScore;
   private timer: ReturnType<typeof setInterval> | undefined;
   private stopped = false;
+  private restoreAudioSession: (() => void) | undefined;
 
   constructor(
     private settings: DriftSettings,
@@ -272,6 +273,19 @@ export class DriftEngine {
   }
 
   async start() {
+    if (this.stopped) return;
+    // iOS otherwise treats Web Audio as ambient sound and mutes it in Silent
+    // Mode. Request music playback within the play button's user gesture.
+    const session = (
+      navigator as Navigator & { audioSession?: { type: string } }
+    ).audioSession;
+    if (session && !this.restoreAudioSession) {
+      const previousType = session.type;
+      session.type = "playback";
+      this.restoreAudioSession = () => {
+        if (session.type === "playback") session.type = previousType;
+      };
+    }
     await this.context.resume();
     if (this.stopped) return;
     const tick = () =>
@@ -281,6 +295,7 @@ export class DriftEngine {
         this.settings.wander,
       );
     tick();
+    clearInterval(this.timer);
     this.timer = setInterval(tick, 300);
   }
 
@@ -313,7 +328,12 @@ export class DriftEngine {
       );
       await new Promise((resolve) => setTimeout(resolve, 400));
     }
-    this.graph.destroy();
-    if (this.context.state !== "closed") await this.context.close();
+    try {
+      this.graph.destroy();
+      if (this.context.state !== "closed") await this.context.close();
+    } finally {
+      this.restoreAudioSession?.();
+      this.restoreAudioSession = undefined;
+    }
   }
 }
