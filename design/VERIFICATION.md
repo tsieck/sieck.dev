@@ -66,3 +66,12 @@ The two location captions were removed at the user's request. The name and “So
 - Opened that public destination and verified the interactive operations workspace loads without a sign-in, showing its browser-local demo explanation.
 - Changed the primary portfolio action to “Try it in your browser,” updated the description and status, and retained the source link.
 - The production build and `git diff --check` passed. The local production preview showed the correct demo URL, updated copy, and loaded screenshot with no browser console errors.
+
+## Rainpane 0.1.13 refresh
+
+- Confirmed the current README and latest-release API identify v0.1.13 as the stable release, with macOS Apple Silicon and Windows x64 artifacts.
+- Copied the official release video (1,152,962 bytes) and poster (21,344 bytes). The video is 1920 × 1080 H.264, 16 seconds, with no audio track.
+- Updated the release status, headline, feature description, thumbnail, and latest-release download link; removed the outdated alpha wording. Rainpane remains project 02.
+- Local browser playback reached 12.8 seconds with readyState 4. Switching to Focus clarity loaded its existing 42.7-second clip in the paused state.
+- Checked the revised window at 1366 × 900 and 390 × 844; the mobile dialog client and scroll widths both measured 335px, with no document overflow.
+- Production build, whitespace checks, and browser console checks passed.

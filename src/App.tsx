@@ -61,8 +61,29 @@ function ProjectIndex() {
   );
 }
 
+const rainpaneDemos = [
+  {
+    id: "wet-glass",
+    label: "Wet glass",
+    video: "/media/rainpane-0.1.13-wet-glass.mp4",
+    poster: "/media/rainpane-0.1.13-wet-glass.jpg",
+    description: "Rainpane 0.1.13 wet-glass desktop demonstration",
+    caption:
+      "Natural droplets, lingering trails, and soft condensation. Recorded in v0.1.13.",
+  },
+  {
+    id: "focus",
+    label: "Focus clarity",
+    video: "/media/rainpane-focus.mp4",
+    poster: "/media/rainpane-focus-poster.png",
+    description: "Rainpane focus clarity demonstration",
+    caption:
+      "The focus idea in action: weather around the work, with the active window clear.",
+  },
+];
+
 function RainpaneDemos() {
-  const [demo, setDemo] = useState("overview");
+  const [demo, setDemo] = useState(rainpaneDemos[0]);
   return (
     <div className="rainpane-demos">
       <div
@@ -70,41 +91,29 @@ function RainpaneDemos() {
         role="group"
         aria-label="Rainpane demo selection"
       >
-        <button
-          type="button"
-          aria-pressed={demo === "overview"}
-          onClick={() => setDemo("overview")}
-        >
-          Full desktop
-        </button>
-        <button
-          type="button"
-          aria-pressed={demo === "focus"}
-          onClick={() => setDemo("focus")}
-        >
-          Focus clarity
-        </button>
+        {rainpaneDemos.map((option) => (
+          <button
+            key={option.id}
+            type="button"
+            aria-pressed={demo.id === option.id}
+            onClick={() => setDemo(option)}
+          >
+            {option.label}
+          </button>
+        ))}
       </div>
       <video
-        key={demo}
+        key={demo.id}
         controls
         playsInline
         preload="metadata"
-        poster={`/media/rainpane-${demo}-poster.png`}
-        aria-label={
-          demo === "overview"
-            ? "Rainpane full desktop demonstration"
-            : "Rainpane focus clarity demonstration"
-        }
+        poster={demo.poster}
+        aria-label={demo.description}
       >
-        <source src={`/media/rainpane-${demo}.mp4`} type="video/mp4" />
+        <source src={demo.video} type="video/mp4" />
         Your browser does not support embedded video.
       </video>
-      <p className="media-caption">
-        {demo === "overview"
-          ? "Weather across the workspace. The active window stays clear."
-          : "Rain and fog around the work, with room to focus."}
-      </p>
+      <p className="media-caption">{demo.caption}</p>
     </div>
   );
 }
