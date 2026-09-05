@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><title>DRIFT audio verification</title>
+  <style>
+    body {
+      background: #ede5d2;
+      color: #2e3628;
+      font: 14px/1.6 monospace;
+      max-width: 900px;
+      margin: 40px auto;
+      padding: 24px;
+    }
+    button {
+      font: inherit;
+      padding: 12px 20px;
+    }
+    pre {
+      white-space: pre-wrap;
+    }
+    .pass {
+      color: #326229;
+    }
+    .fail {
+      color: #922b19;
+    }
+  </style>
+  <h1>DRIFT audio verification</h1>
+  <p>
+    Offline renders of the production synthesizer, with no microphone or audio
+    playback.
+  </p>
+  <button id="run">Run audio checks</button>
+  <pre id="results" role="status">Ready.</pre>
+  <button id="lifecycle">Run lifecycle checks</button>
+  <pre id="lifecycle-results" role="status">Ready.</pre>
+  <script type="module">
+    import {
+      DriftEngine,
+      DriftGraph,
+      DriftScore,
+      defaultSettings,
+    } from "/src/audio/drift.ts";
+    const output = document.querySelector("#results");
+    const button = document.querySelector("#run");
+    const checks = [];
+    const assert = (condition, title, details = "") => {
+      checks.push({ pass: !!condition, title, details });
+      output.textContent = checks
+        .map(
+          (x) =>
+            `${x.pass ? "PASS" : "FAIL"}  ${x.title}${x.details ? "\n      " + x.details : ""}`,
+        )
+        .join("\n");
+    };
+    async function render(
+      seed = 71207,
+      settings = defaultSettings,
+      duration = 60,
+    ) {
+      const context = new OfflineAudioContext(2, duration * 24000, 24000);
+      const graph = new DriftGraph(context, settings);
+      const score = new DriftScore(seed, 0.1);
+      score.schedule(graph, duration - 10, settings.wander);
+      const buffer = await context.startRendering();
+      let peak = 0,
+        squared = 0,
+        difference = 0,
+        nonfinite = 0,
+        checksum = 0;
+      const data = buffer.getChannelData(0);
+      const right = buffer.getChannelData(1);
+      for (let i = 0; i < data.length; i++) {
+        if (!Number.isFinite(data[i])) nonfinite++;
+        peak = Math.max(peak, Math.abs(data[i]), Math.abs(right[i]));
+        squared += data[i] ** 2;
+        difference += Math.abs(data[i] - right[i]);
+        checksum += data[i] * ((i % 71) + 1);
+      }
+      const windows = [];
+      for (let second = 10; second < duration - 12; second += 5) {
+        let energy = 0;
+        for (let i = second * 24000; i < (second + 5) * 24000; i++)
+          energy += data[i] ** 2;
+        windows.push(Math.sqrt(energy / 120000));
+      }
+      return {
+        peak,
+        rms: Math.sqrt(squared / data.length),
+        stereo: difference / data.length,
+        nonfinite,
+        checksum,
+        windows,
+      };
+    }
+    button.onclick = async () => {
+      checks.length = 0;
+      button.disabled = true;
+      output.textContent = "Rendering the production synthesizer…";
+      try {
+        const base = await render();
+        assert(
+          base.rms > 0.002,
+          "Produces audible signal",
+          `RMS ${base.rms.toFixed(5)}, peak ${base.peak.toFixed(5)}`,
+        );
+        assert(
+          base.peak < 0.9 && base.nonfinite === 0,
+          "Finite samples and no clipping at the default volume",
+        );
+        assert(
+          base.stereo > 0.0001,
+          "Stereo output differs between channels",
+          `Mean channel difference ${base.stereo.toFixed(5)}`,
+        );
+        assert(
+          base.windows.every((v) => v > 0.001),
+          "Sustains audio through multiple chord changes",
+          base.windows.map((v) => v.toFixed(4)).join(", "),
+        );
+        const maximum = await render(99231, {
+          warmth: 0,
+          space: 100,
+          wander: 100,
+          volume: 100,
+        });
+        assert(
+          maximum.peak < 0.98 && maximum.nonfinite === 0,
+          "Maximum controls stay below digital clipping",
+          `Peak ${maximum.peak.toFixed(5)}`,
+        );
+        const mute = await render(71207, { ...defaultSettings, volume: 0 }, 16);
+        assert(
+          mute.peak < 0.00001,
+          "Volume zero is silent",
+          `Peak ${mute.peak}`,
+        );
+        const repeat = await render();
+        assert(
+          Math.abs(repeat.checksum - base.checksum) < 0.01,
+          "The same seed reproduces the same composition",
+        );
+        const another = await render(37418);
+        assert(
+          Math.abs(another.checksum - base.checksum) > 0.1,
+          "A new seed changes the composition",
+        );
+        const warm = await render(71207, { ...defaultSettings, warmth: 100 });
+        assert(
+          Math.abs(warm.checksum - base.checksum) > 0.1,
+          "Warmth changes the output",
+        );
+        const dry = await render(71207, { ...defaultSettings, space: 0 });
+        assert(
+          Math.abs(dry.checksum - base.checksum) > 0.1,
+          "Space changes the output",
+        );
+        const wander = await render(71207, { ...defaultSettings, wander: 100 });
+        assert(
+          Math.abs(wander.checksum - base.checksum) > 0.1,
+          "Wander changes the output",
+        );
+        output.className = checks.every((x) => x.pass) ? "pass" : "fail";
+        output.textContent += `\n\n${checks.filter((x) => x.pass).length}/${checks.length} checks passed.`;
+      } catch (e) {
+        output.textContent += "\nERROR: " + e.stack;
+        output.className = "fail";
+      }
+      button.disabled = false;
+    };
+    document.querySelector("#lifecycle").onclick = async (event) => {
+      const control = event.currentTarget;
+      const result = document.querySelector("#lifecycle-results");
+      control.disabled = true;
+      const engine = new DriftEngine({ ...defaultSettings, volume: 0 }, 71207);
+      try {
+        await engine.start();
+        if (engine.context.state !== "running")
+          throw new Error("AudioContext did not start.");
+        engine.reseed(81025);
+        engine.update({
+          ...defaultSettings,
+          warmth: 100,
+          space: 100,
+          wander: 100,
+          volume: 0,
+        });
+        await new Promise((resolve) => setTimeout(resolve, 1100));
+        engine.reseed(11128);
+        await engine.stop();
+        await engine.stop();
+        if (engine.context.state !== "closed")
+          throw new Error("AudioContext did not close.");
+        const second = new DriftEngine(
+          { ...defaultSettings, volume: 0 },
+          32100,
+        );
+        await second.start();
+        if (second.context.state !== "running")
+          throw new Error("Restart failed.");
+        await second.stop();
+        result.textContent =
+          "PASS  Start, live parameter changes, repeated reseeding, clean stop, repeated stop, and restart. Both audio contexts closed.";
+        result.className = "pass";
+      } catch (error) {
+        result.textContent = "FAIL  " + error.stack;
+        result.className = "fail";
+        await engine.stop();
+      }
+      control.disabled = false;
+    };
+  </script>
+</html>

@@ -1,0 +1,51 @@
+# Verification — 2026-09-05
+
+## Build and assets
+
+- TypeScript and Vite production build passed after the final code changes.
+- Prettier checks and `git diff --check` passed.
+- The finished production bundle was tested at `http://127.0.0.1:4174/`.
+- Both landscape images loaded; the final in-app preview reported no console errors or warnings.
+
+## Interactive landscape
+
+The experience was visually checked in Chrome at 1366 × 900 and 390 × 844, then in the in-app browser at 320 × 760 and 1024 × 768. These are responsive viewport checks, not physical-device tests. Measured document dimensions matched the viewport at all four sizes, without horizontal overflow.
+
+- The landscape fills the screen, with no field-station branding or props.
+- Day and Night change the background image and project-window palette. The remembered night setting was retained on reload and when reopening the production page.
+- Rain and fog layers update independently of the time of day.
+- The wide layout leaves the cabin and campfire visible to the left of the controls; the smaller-laptop layout groups the controls at the right.
+- Just the view hides the interface. Escape restores it and focuses its original button.
+- At zero volume, the ambient generator remained in its playing state across a new composition, weather change, day/night switch, interface hide, and restore. Stop then returned it to its off state.
+- The sound panel focuses Warmth when opened. A keyboard arrow changed Warmth from 62 to 63. Escape closed the panel and restored focus to Open sound settings.
+- The expanded phone sound panel stayed within the viewport.
+
+## Project windows
+
+- The Work collection and About window open correctly, including at 320px wide.
+- Rainpane, Alicante Archive, and Prime Bloom details open with their media and links retained.
+- Rainpane’s Focus clarity selection loaded the correct MP4 with video readyState 4.
+- Escape from a project returned focus to Work in the main navigation.
+- Project windows remained visible with scene motion paused (computed opacity 1).
+- The narrow Work window had equal client and scroll widths of 280px.
+
+## Audio
+
+The unchanged audio engine previously passed all 11 offline audio checks in this implementation session using the actual `DriftGraph` and `DriftScore` modules, rendering stereo at 24 kHz:
+
+- Default output RMS: 0.01506; peak: 0.08144.
+- No non-finite samples or clipping at default settings.
+- Stereo mean channel difference: 0.01236.
+- Continuous output across multiple chord transitions in a 60-second render.
+- Maximum tested controls: peak 0.48518, below digital clipping.
+- Volume zero: exact zero output.
+- Same-seed reproducibility and changed output with a new seed.
+- Warmth, Space, and Wander each change the resulting signal.
+
+Lifecycle checks passed: start, live parameter changes, repeated reseeding, clean stop, repeated stop, and restart. Both test AudioContexts reached the closed state.
+
+Publication uses the existing GitHub Pages workflow triggered by a push to main.
+
+## Final copy review
+
+The two location captions were removed at the user's request. The name and “Software & small experiments” tagline remain. The production build and whitespace checks passed, and the local production preview confirmed the captions were absent with no horizontal overflow.

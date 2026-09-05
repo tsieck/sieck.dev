@@ -1,521 +1,477 @@
-import { useEffect, useState, type KeyboardEvent } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
-  ArrowDown,
-  ArrowRight,
-  ArrowUpRight,
-  Github,
-  Moon,
-  Sun,
-} from "lucide-react";
-import {
-  navItems,
-  projects,
-  type Project,
-} from "./content";
+  ArrowTopRightIcon,
+  Cross1Icon,
+  GitHubLogoIcon,
+  MoonIcon,
+  PauseIcon,
+  PlayIcon,
+  SunIcon,
+  EyeOpenIcon,
+  EyeNoneIcon,
+  ArrowLeftIcon,
+} from "@radix-ui/react-icons";
+import Instrument from "./components/Instrument";
+import Scene, { RainIcon, FogIcon, type Weather } from "./components/Scene";
+import { projects, type Project } from "./content";
 
-type Theme = "dark" | "light";
+type FileId = "rainpane" | "alicante" | "prime" | "about" | "work";
+const fileIds: FileId[] = ["rainpane", "alicante", "prime"];
+const getFile = (): FileId | null => {
+  const id = window.location.hash.slice(1);
+  return [...fileIds, "about", "work"].includes(id as FileId)
+    ? (id as FileId)
+    : null;
+};
 
-const emailAddress = "travis@sieck.dev";
-const emailHref = `mailto:${emailAddress}`;
-
-const rainpaneDemos = [
-  {
-    id: "overview",
-    label: "Full desktop",
-    title: "Atmosphere across the workspace",
-    caption:
-      "Rainpane's demo window and weather modes running across a complete desktop scene.",
-    src: "/media/rainpane-overview.mp4",
-    poster: "/media/rainpane-overview-poster.png",
-  },
-  {
-    id: "focus",
-    label: "Focus clarity",
-    title: "Weather around the active window",
-    caption:
-      "The active GitHub window stays clear while rain, fog, and glass remain present elsewhere.",
-    src: "/media/rainpane-focus.mp4",
-    poster: "/media/rainpane-focus-poster.png",
-  },
-] as const;
-
-function getInitialTheme(): Theme {
-  const stored = window.localStorage.getItem("sieck-theme");
-  if (stored === "dark" || stored === "light") return stored;
-  return "light";
-}
-
-function useRevealOnScroll() {
-  useEffect(() => {
-    const elements = Array.from(document.querySelectorAll<HTMLElement>("[data-reveal]"));
-    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-
-    if (reduceMotion || !("IntersectionObserver" in window)) {
-      elements.forEach((element) => element.setAttribute("data-visible", "true"));
-      return;
-    }
-
-    document.documentElement.classList.add("reveal-enabled");
-    const observer = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((entry) => {
-          if (!entry.isIntersecting) return;
-          entry.target.setAttribute("data-visible", "true");
-          observer.unobserve(entry.target);
-        });
-      },
-      { rootMargin: "0px 0px -8%", threshold: 0.12 },
-    );
-
-    elements.forEach((element) => observer.observe(element));
-
-    return () => {
-      observer.disconnect();
-      document.documentElement.classList.remove("reveal-enabled");
-    };
-  }, []);
-}
-
-function Header({
-  theme,
-  onToggleTheme,
-}: {
-  theme: Theme;
-  onToggleTheme: () => void;
-}) {
-  const isDark = theme === "dark";
-
+function ProjectIndex() {
   return (
-    <header className="site-header">
-      <nav className="header-inner" aria-label="Main navigation">
-        <a className="brand" href="#top" aria-label="Travis Sieck, back to top">
-          <span className="brand-name">Travis Sieck</span>
-          <span className="brand-domain">sieck.dev</span>
-        </a>
-
-        <div className="header-menu">
-          <div className="nav-links">
-            {navItems.map((item) => (
-              <a key={item.href} href={item.href}>
-                {item.label}
-              </a>
-            ))}
-          </div>
-
-          <div className="header-actions">
-            <button
-              type="button"
-              className="icon-button"
-              onClick={onToggleTheme}
-              aria-label={`Switch to ${isDark ? "light" : "dark"} theme`}
-              title={`Switch to ${isDark ? "light" : "dark"} theme`}
-            >
-              {isDark ? (
-                <Sun size={17} strokeWidth={1.6} aria-hidden="true" />
-              ) : (
-                <Moon size={17} strokeWidth={1.6} aria-hidden="true" />
-              )}
-            </button>
-            <a className="header-contact" href={emailHref}>
-              <span>Say hello</span>
-              <ArrowUpRight size={15} strokeWidth={1.7} aria-hidden="true" />
-            </a>
-          </div>
-        </div>
-      </nav>
-    </header>
-  );
-}
-
-function Hero() {
-  return (
-    <section id="top" className="hero">
-      <div className="hero-inner">
-        <div className="hero-copy" data-reveal>
-          <p className="hero-kicker">Software / Ambient interfaces / Systems</p>
-          <h1>Travis Sieck</h1>
-          <p className="hero-statement">Calm software for real work.</p>
-          <p className="hero-summary">
-            A decade in manufacturing operations, now applied to focused tools
-            and humane interfaces.
-          </p>
-          <div className="hero-actions" aria-label="Primary actions">
-            <a className="cta-button cta-button-primary" href="#rainpane">
-              Explore Rainpane
-              <ArrowDown size={16} strokeWidth={1.8} aria-hidden="true" />
-            </a>
-            <a className="cta-button cta-button-secondary" href="#projects">
-              See all work
-              <ArrowRight size={15} strokeWidth={1.8} aria-hidden="true" />
-            </a>
-          </div>
-        </div>
-
-        <div className="hero-collage" aria-label="Selected project previews" data-reveal>
+    <>
+      <p className="file-eyebrow">Software & small experiments</p>
+      <h2 id="file-title">A few things I’ve made.</h2>
+      <p className="file-deck">Different curiosities. Same pair of hands.</p>
+      <div className="project-index-list">
+        {projects.map((project, i) => (
           <a
-            className="collage-item collage-rainpane"
-            href="#rainpane"
-            aria-label="Explore Rainpane"
+            key={project.name}
+            className="project-entry"
+            href={`#${fileIds[i]}`}
+            aria-label={`Open ${project.name} project`}
           >
-            <img
-              src="/media/rainpane-overview-poster.png"
-              width="1200"
-              height="593"
-              alt="Rainpane rendering weather across a London desktop."
-              fetchPriority="high"
-            />
-            <span>Rainpane</span>
+            <img src={project.image} width="132" height="88" alt="" />
+            <span className="project-entry-copy">
+              <span className="project-number">
+                {project.number} / {project.year}
+              </span>
+              <span className="project-name">{project.name}</span>
+              <span className="project-summary">
+                {
+                  [
+                    "Weather for your desktop",
+                    "A town, remembered",
+                    "Prime numbers making music",
+                  ][i]
+                }
+              </span>
+            </span>
+            <ArrowTopRightIcon className="project-entry-arrow" />
           </a>
-          <a
-            className="collage-item collage-alicante"
-            href="https://tsieck.github.io/Alicante-Archive/"
-            target="_blank"
-            rel="noreferrer"
-            aria-label="Open Alicante Archive"
-          >
-            <img
-              src="/media/alicante-project.jpg"
-              width="1440"
-              height="900"
-              alt="Alicante Archive homepage."
-            />
-            <span>Alicante Archive</span>
-          </a>
-          <a
-            className="collage-item collage-prime"
-            href="https://tsieck.github.io/Prime-Bloom/"
-            target="_blank"
-            rel="noreferrer"
-            aria-label="Open Prime Bloom"
-          >
-            <img
-              src="/media/prime-bloom-project.jpg"
-              width="1440"
-              height="900"
-              alt="Prime Bloom opening screen."
-            />
-            <span>Prime Bloom</span>
-          </a>
-        </div>
+        ))}
       </div>
-    </section>
+    </>
   );
 }
 
-function ProjectLinks({ project }: { project: Project }) {
+function RainpaneDemos() {
+  const [demo, setDemo] = useState("overview");
   return (
-    <div className="project-actions">
-      {project.detailUrl ? (
-        <a className="inline-link" href={project.detailUrl}>
-          View case study
-          <ArrowRight size={15} strokeWidth={1.7} aria-hidden="true" />
-        </a>
-      ) : null}
-      {project.siteUrl ? (
-        <a
-          className="inline-link"
-          href={project.siteUrl}
-          target="_blank"
-          rel="noreferrer"
-        >
-          Visit site
-          <ArrowUpRight size={15} strokeWidth={1.7} aria-hidden="true" />
-        </a>
-      ) : null}
-      <a
-        className="inline-link inline-link-muted"
-        href={project.repoUrl}
-        target="_blank"
-        rel="noreferrer"
+    <div className="rainpane-demos">
+      <div
+        className="demo-tabs flex gap-2"
+        role="group"
+        aria-label="Rainpane demo selection"
       >
-        <Github size={15} strokeWidth={1.7} aria-hidden="true" />
-        Source
-      </a>
+        <button
+          type="button"
+          aria-pressed={demo === "overview"}
+          onClick={() => setDemo("overview")}
+        >
+          Full desktop
+        </button>
+        <button
+          type="button"
+          aria-pressed={demo === "focus"}
+          onClick={() => setDemo("focus")}
+        >
+          Focus clarity
+        </button>
+      </div>
+      <video
+        key={demo}
+        controls
+        playsInline
+        preload="metadata"
+        poster={`/media/rainpane-${demo}-poster.png`}
+        aria-label={
+          demo === "overview"
+            ? "Rainpane full desktop demonstration"
+            : "Rainpane focus clarity demonstration"
+        }
+      >
+        <source src={`/media/rainpane-${demo}.mp4`} type="video/mp4" />
+        Your browser does not support embedded video.
+      </video>
+      <p className="media-caption">
+        {demo === "overview"
+          ? "Weather across the workspace. The active window stays clear."
+          : "Rain and fog around the work, with room to focus."}
+      </p>
     </div>
   );
 }
 
-function ProjectShowcase() {
-  const [activeProjectNumber, setActiveProjectNumber] = useState(projects[0].number);
-  const activeProject =
-    projects.find((project) => project.number === activeProjectNumber) ?? projects[0];
-  const destination =
-    activeProject.detailUrl ?? activeProject.siteUrl ?? activeProject.repoUrl;
-  const isExternal = !activeProject.detailUrl;
-
+function ProjectFile({ project, index }: { project: Project; index: number }) {
   return (
-    <section id="projects" className="section work-section">
-      <header className="section-intro" data-reveal>
-        <p className="section-label">Selected work</p>
-        <h2>Made to be used.</h2>
-        <p>Open a project, try it, or inspect the source.</p>
-      </header>
-
-      <div className="work-gallery" data-reveal>
+    <>
+      <p className="file-eyebrow">
+        Project {project.number} / {project.year}
+      </p>
+      <h2 id="file-title">{project.name}</h2>
+      <p className="file-deck">
+        {
+          [
+            "A little weather for the world inside your screen.",
+            "Some places disappear. Their stories don’t have to.",
+            "What do prime numbers sound like?",
+          ][index]
+        }
+      </p>
+      {index === 0 ? (
+        <RainpaneDemos />
+      ) : (
+        <img
+          className="file-preview"
+          src={project.image}
+          alt={project.imageAlt}
+          width={project.imageWidth}
+          height={project.imageHeight}
+        />
+      )}
+      <p className="file-description">{project.description}</p>
+      <div className="file-metadata">
+        <span>{project.category}</span>
+        <span>{project.status}</span>
+      </div>
+      <div className="file-links flex flex-wrap items-center gap-4">
         <a
-          key={activeProject.number}
-          className="work-preview"
-          href={destination}
-          target={isExternal ? "_blank" : undefined}
-          rel={isExternal ? "noreferrer" : undefined}
-          aria-label={`${isExternal ? "Open" : "Explore"} ${activeProject.name}`}
+          className="ink-button"
+          href={
+            index === 0
+              ? "https://github.com/tsieck/rainpane/releases"
+              : project.siteUrl
+          }
+          target="_blank"
+          rel="noreferrer"
         >
-          <img
-            src={activeProject.image}
-            width={activeProject.imageWidth}
-            height={activeProject.imageHeight}
-            alt={activeProject.imageAlt}
-          />
-          <span className="work-preview-action">
-            {isExternal ? "Open project" : "Explore project"}
-            {isExternal ? (
-              <ArrowUpRight size={16} strokeWidth={1.7} aria-hidden="true" />
-            ) : (
-              <ArrowRight size={16} strokeWidth={1.7} aria-hidden="true" />
-            )}
-          </span>
+          {index === 0
+            ? "Download the alpha"
+            : index === 1
+              ? "Explore the archive"
+              : "Play Prime Bloom"}
+          <ArrowTopRightIcon />
         </a>
-
-        <div className="project-index" aria-label="Project selection">
-          {projects.map((project) => {
-            const isActive = activeProject.number === project.number;
-
-            return (
-              <article
-                className="project-index-item"
-                data-active={isActive}
-                key={project.number}
-              >
-                <button
-                  type="button"
-                  className="project-selector"
-                  aria-expanded={isActive}
-                  onClick={() => setActiveProjectNumber(project.number)}
-                  onFocus={() => setActiveProjectNumber(project.number)}
-                  onPointerEnter={() => setActiveProjectNumber(project.number)}
-                >
-                  <span className="project-number">{project.number}</span>
-                  <span>
-                    <strong>{project.name}</strong>
-                    <small>{project.category}</small>
-                  </span>
-                  <ArrowRight
-                    size={17}
-                    strokeWidth={1.6}
-                    aria-hidden="true"
-                  />
-                </button>
-
-                {isActive ? (
-                  <div className="project-index-detail">
-                    <p>{project.description}</p>
-                    <div className="project-meta">
-                      <span>{project.status}</span>
-                      <span>{project.year}</span>
-                    </div>
-                    <ProjectLinks project={project} />
-                  </div>
-                ) : null}
-              </article>
-            );
-          })}
-        </div>
+        <a
+          className="text-link"
+          href={project.repoUrl}
+          target="_blank"
+          rel="noreferrer"
+        >
+          <GitHubLogoIcon />
+          Read the source
+          <ArrowTopRightIcon />
+        </a>
       </div>
-    </section>
+    </>
   );
 }
 
-function RainpaneFeature() {
-  const [activeDemoId, setActiveDemoId] = useState<
-    (typeof rainpaneDemos)[number]["id"]
-  >("overview");
-  const activeDemo =
-    rainpaneDemos.find((demo) => demo.id === activeDemoId) ?? rainpaneDemos[0];
-
-  const handleTabKeyDown = (
-    event: KeyboardEvent<HTMLButtonElement>,
-    currentIndex: number,
-  ) => {
-    if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
-    event.preventDefault();
-    const direction = event.key === "ArrowRight" ? 1 : -1;
-    const nextIndex =
-      (currentIndex + direction + rainpaneDemos.length) % rainpaneDemos.length;
-    setActiveDemoId(rainpaneDemos[nextIndex].id);
-
-    const tabs = event.currentTarget.parentElement?.querySelectorAll<HTMLButtonElement>(
-      '[role="tab"]',
-    );
-    tabs?.[nextIndex]?.focus();
-  };
-
+function AboutFile() {
   return (
-    <section id="rainpane" className="rainpane-section">
-      <div className="section rainpane-inner">
-        <header className="rainpane-intro" data-reveal>
-          <div>
-            <p className="section-label">Project 01 / Rainpane</p>
-            <h2>See Rainpane in motion.</h2>
-          </div>
-          <div className="rainpane-story">
-            <p>
-              Choose a demo, then try the alpha build. The active window stays clear
-              while rain, fog, and glass remain present everywhere else.
-            </p>
-            <div className="project-actions">
-              <a
-                className="inline-link"
-                href="https://github.com/tsieck/rainpane/releases"
-                target="_blank"
-                rel="noreferrer"
-              >
-                Download alpha
-                <ArrowUpRight size={15} strokeWidth={1.7} aria-hidden="true" />
-              </a>
-              <a
-                className="inline-link inline-link-muted"
-                href="https://github.com/tsieck/rainpane"
-                target="_blank"
-                rel="noreferrer"
-              >
-                <Github size={15} strokeWidth={1.7} aria-hidden="true" />
-                Source
-              </a>
-            </div>
-          </div>
-        </header>
-
-        <figure className="demo-player" data-reveal>
-          <div className="demo-toolbar">
-            <div className="demo-tabs" role="tablist" aria-label="Rainpane demos">
-              {rainpaneDemos.map((demo, index) => (
-                <button
-                  id={`demo-tab-${demo.id}`}
-                  key={demo.id}
-                  type="button"
-                  role="tab"
-                  aria-controls={`demo-panel-${demo.id}`}
-                  aria-selected={activeDemo.id === demo.id}
-                  tabIndex={activeDemo.id === demo.id ? 0 : -1}
-                  onClick={() => setActiveDemoId(demo.id)}
-                  onKeyDown={(event) => handleTabKeyDown(event, index)}
-                >
-                  {demo.label}
-                </button>
-              ))}
-            </div>
-            <span>{activeDemo.title}</span>
-          </div>
-
-          <div
-            id={`demo-panel-${activeDemo.id}`}
-            role="tabpanel"
-            aria-labelledby={`demo-tab-${activeDemo.id}`}
-            className="demo-panel"
-          >
-            <video
-              key={activeDemo.src}
-              controls
-              muted
-              playsInline
-              preload="none"
-              poster={activeDemo.poster}
-              aria-label={activeDemo.title}
-            >
-              <source src={activeDemo.src} type="video/mp4" />
-            </video>
-          </div>
-          <figcaption>{activeDemo.caption}</figcaption>
-        </figure>
+    <>
+      <p className="file-eyebrow">One person, several interests</p>
+      <h2 id="file-title">Hi, I’m Travis.</h2>
+      <p className="file-deck">
+        I make things that are useful, curious, or pleasantly unnecessary.
+      </p>
+      <div className="about-body">
+        <p>
+          Before software, I spent a decade in manufacturing operations:
+          resolving handoffs, tracing constraints, and building systems that had
+          to work for real people under real pressure.
+        </p>
+        <p>
+          That instinct followed me here. Sometimes it becomes a practical tool.
+          Sometimes it becomes rain on a desktop, an archive of a lost Colorado
+          mining camp, or prime numbers making music.
+        </p>
+        <p>
+          This is a little space for all of it. You’re welcome to stay a while.
+        </p>
       </div>
-    </section>
+      <div className="file-links flex flex-wrap items-center gap-4">
+        <a className="ink-button" href="mailto:travis@sieck.dev">
+          Say hello
+          <ArrowTopRightIcon />
+        </a>
+        <a
+          className="text-link"
+          href="https://github.com/tsieck"
+          target="_blank"
+          rel="noreferrer"
+        >
+          <GitHubLogoIcon />
+          GitHub
+          <ArrowTopRightIcon />
+        </a>
+      </div>
+    </>
   );
 }
 
-function About() {
+function FileDialog({
+  file,
+  onClose,
+}: {
+  file: FileId | null;
+  onClose: () => void;
+}) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const node = dialog.current;
+    if (!node || !file) return;
+    const previousOverflow = document.body.style.overflow;
+    node.showModal();
+    document.body.style.overflow = "hidden";
+    return () => {
+      node.close();
+      document.body.style.overflow = previousOverflow;
+    };
+  }, [file]);
+  const index = file ? fileIds.indexOf(file) : -1;
   return (
-    <section id="about" className="section about-section">
-      <div className="about-brief" data-reveal>
-        <div>
-          <p className="section-label">About</p>
-          <h2>Built from the workflow out.</h2>
-        </div>
-        <div className="about-copy">
-          <p>
-            Before software, I spent a decade in manufacturing operations: resolving
-            handoffs, tracing constraints, and building systems that had to work for
-            real people under real pressure.
-          </p>
-          <p>
-            That experience still shapes every product here. Start with the actual
-            workflow, remove what people should not have to manage, and ship something
-            useful.
-          </p>
-        </div>
-      </div>
-    </section>
-  );
-}
-
-function Footer() {
-  return (
-    <footer id="contact" className="site-footer">
-      <div className="footer-inner">
-        <div className="footer-main" data-reveal>
-          <p className="section-label">Start a conversation</p>
-          <h2>Let&apos;s make something useful.</h2>
-          <a className="footer-email" href={emailHref}>
-            <span>{emailAddress}</span>
-            <ArrowUpRight size={34} strokeWidth={1.3} aria-hidden="true" />
-          </a>
-        </div>
-
-        <div className="footer-bottom">
-          <p>Travis Sieck / Colorado</p>
-          <div>
-            <a
-              href="https://github.com/tsieck"
-              target="_blank"
-              rel="noreferrer"
-            >
-              GitHub
+    <dialog
+      ref={dialog}
+      className="project-dialog"
+      aria-labelledby="file-title"
+      onCancel={(event) => {
+        event.preventDefault();
+        onClose();
+      }}
+      onClick={(event) => {
+        if (event.target === event.currentTarget) onClose();
+      }}
+    >
+      <div className="file-sheet">
+        <div className="file-topbar">
+          {index >= 0 ? (
+            <a className="back-link" href="#work">
+              <ArrowLeftIcon /> All projects
             </a>
-            <a href="#top">Back to top</a>
-          </div>
+          ) : (
+            <span>sieck.dev</span>
+          )}
+          <button
+            type="button"
+            className="close-file flex items-center gap-2"
+            onClick={onClose}
+            autoFocus
+          >
+            <span>Close</span>
+            <Cross1Icon />
+          </button>
+        </div>
+        {file === "work" ? (
+          <ProjectIndex />
+        ) : file === "about" ? (
+          <AboutFile />
+        ) : index >= 0 ? (
+          <ProjectFile key={file} project={projects[index]} index={index} />
+        ) : null}
+        <div className="file-end">
+          Travis Sieck <span>Made with curiosity, in Colorado.</span>
         </div>
       </div>
-    </footer>
+    </dialog>
   );
 }
 
 export default function App() {
-  const [theme, setTheme] = useState<Theme>(getInitialTheme);
-  useRevealOnScroll();
-
+  const [weather, setWeather] = useState<Weather>("clear");
+  const [file, setFile] = useState<FileId | null>(getFile);
+  const [night, setNight] = useState(() => {
+    try {
+      return (
+        (localStorage.getItem("sieck-scene-period") ??
+          localStorage.getItem("sieck-station-period")) === "night"
+      );
+    } catch {
+      return false;
+    }
+  });
+  const [still, setStill] = useState(
+    () => window.matchMedia("(prefers-reduced-motion: reduce)").matches,
+  );
+  const [immersed, setImmersed] = useState(false);
+  const hideButton = useRef<HTMLButtonElement>(null);
+  const restoreButton = useRef<HTMLButtonElement>(null);
+  const restoreInterface = () => {
+    setImmersed(false);
+    requestAnimationFrame(() => hideButton.current?.focus());
+  };
   useEffect(() => {
-    document.documentElement.dataset.theme = theme;
-    document.documentElement.style.colorScheme = theme;
-    window.localStorage.setItem("sieck-theme", theme);
-  }, [theme]);
+    try {
+      localStorage.setItem("sieck-scene-period", night ? "night" : "day");
+    } catch {
+      /* Scene controls also work without browser storage. */
+    }
+    document.documentElement.style.colorScheme = night ? "dark" : "light";
+    document
+      .querySelector('meta[name="theme-color"]')
+      ?.setAttribute("content", night ? "#101821" : "#34414a");
+  }, [night]);
+  useEffect(() => {
+    const hash = () => setFile(getFile());
+    const preference = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const motion = () => setStill(preference.matches);
+    window.addEventListener("hashchange", hash);
+    preference.addEventListener("change", motion);
+    return () => {
+      window.removeEventListener("hashchange", hash);
+      preference.removeEventListener("change", motion);
+    };
+  }, []);
+  useEffect(() => {
+    if (!immersed) return;
+    restoreButton.current?.focus();
+    const escape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") restoreInterface();
+    };
+    window.addEventListener("keydown", escape);
+    return () => window.removeEventListener("keydown", escape);
+  }, [immersed]);
+  const closeFile = () => {
+    window.history.replaceState(
+      null,
+      "",
+      window.location.pathname + window.location.search,
+    );
+    setFile(null);
+  };
 
   return (
-    <div className="site-shell">
-      <a className="skip-link" href="#main">
-        Skip to content
-      </a>
-      <Header
-        theme={theme}
-        onToggleTheme={() =>
-          setTheme((value) => (value === "dark" ? "light" : "dark"))
-        }
-      />
-      <main id="main">
-        <Hero />
-        <ProjectShowcase />
-        <RainpaneFeature />
-        <About />
-      </main>
-      <Footer />
+    <div
+      className="experience"
+      data-still={still}
+      data-period={night ? "night" : "day"}
+      data-immersed={immersed}
+    >
+      <Scene weather={weather} night={night} />
+      <div className="experience-ui" hidden={immersed}>
+        <a className="skip-link" href="#work">
+          Explore the projects
+        </a>
+        <header className="site-header">
+          <a href="#about" className="identity" aria-label="About Travis Sieck">
+            <h1>
+              Travis Sieck<span className="identity-dot">.</span>
+            </h1>
+            <p>Software & small experiments</p>
+          </a>
+          <nav className="main-nav" aria-label="Main navigation">
+            <a href="#work">
+              Work <span className="work-count">03</span>
+            </a>
+            <a href="#about">About</a>
+            <a href="mailto:travis@sieck.dev" className="hello-link">
+              Say hello <ArrowTopRightIcon />
+            </a>
+            <button
+              ref={hideButton}
+              type="button"
+              className="view-button"
+              onClick={() => setImmersed(true)}
+              aria-label="Just the view — hide interface"
+              title="Just the view"
+            >
+              <EyeNoneIcon />
+              <span>Just the view</span>
+            </button>
+          </nav>
+        </header>
+        <main
+          className="experience-controls"
+          aria-label="Make yourself at home"
+        >
+          <div className="environment">
+            <section
+              className="environment-bar glass-panel"
+              aria-label="Scene controls"
+            >
+              <div
+                className="control-group period-control"
+                role="group"
+                aria-label="Time of day"
+              >
+                <button
+                  type="button"
+                  onClick={() => setNight(false)}
+                  aria-pressed={!night}
+                >
+                  <SunIcon />
+                  <span>Day</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setNight(true)}
+                  aria-pressed={night}
+                >
+                  <MoonIcon />
+                  <span>Night</span>
+                </button>
+              </div>
+              <span className="control-divider" />
+              <div
+                className="control-group weather-control"
+                role="group"
+                aria-label="Weather"
+              >
+                {(
+                  [
+                    { id: "clear", label: "Clear", Icon: SunIcon },
+                    { id: "rain", label: "Rain", Icon: RainIcon },
+                    { id: "fog", label: "Fog", Icon: FogIcon },
+                  ] as const
+                ).map(({ id, label, Icon }) => (
+                  <button
+                    key={id}
+                    type="button"
+                    onClick={() => setWeather(id)}
+                    aria-pressed={weather === id}
+                  >
+                    <Icon />
+                    <span>{label}</span>
+                  </button>
+                ))}
+              </div>
+              <span className="control-divider motion-divider" />
+              <button
+                type="button"
+                className="icon-button motion-button"
+                aria-label={
+                  still ? "Resume scene motion" : "Pause scene motion"
+                }
+                aria-pressed={still}
+                onClick={() => setStill((v) => !v)}
+                title={still ? "Resume scene motion" : "Pause scene motion"}
+              >
+                {still ? <PlayIcon /> : <PauseIcon />}
+              </button>
+            </section>
+          </div>
+          <Instrument still={still} />
+        </main>
+      </div>
+      {immersed && (
+        <button
+          ref={restoreButton}
+          type="button"
+          className="restore-interface glass-panel"
+          onClick={restoreInterface}
+        >
+          <EyeOpenIcon /> Show controls <span>esc</span>
+        </button>
+      )}
+      <FileDialog file={file} onClose={closeFile} />
     </div>
   );
 }
