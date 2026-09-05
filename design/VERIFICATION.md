@@ -49,3 +49,13 @@ Publication uses the existing GitHub Pages workflow triggered by a push to main.
 ## Final copy review
 
 The two location captions were removed at the user's request. The name and “Software & small experiments” tagline remain. The production build and whitespace checks passed, and the local production preview confirmed the captions were absent with no horizontal overflow.
+
+## MES Lite addition
+
+- TypeScript/Vite build and whitespace checks passed.
+- Work shows MES Lite first, Rainpane second, Alicante Archive third, and Prime Bloom fourth; navigation shows 04.
+- MES Lite’s real repository screenshot loads and its setup/source links point to the public repository.
+- Rainpane retains its two video selections and release link in position 02; Focus clarity loaded with readyState 4.
+- Alicante Archive and Prime Bloom retain their matching project links.
+- The new window was checked at 1366 × 900 and 390 × 844; the phone viewport had no horizontal overflow (dialog client/scroll width both 335px).
+- No browser console errors were observed.

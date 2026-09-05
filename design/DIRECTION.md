@@ -31,3 +31,9 @@ All scene images and design references were made with the built-in image generat
 - Matching night landscape: `public/media/landscape-night.jpg`; edit prompt: `design/night-scene-prompt.md`.
 - Original landscape prompt: `design/image-prompts.json`.
 - The earlier `design/field-station-reference.png` is retained as source provenance, not the implemented direction.
+
+## Project content
+
+Work leads with MES Lite, followed by Rainpane, Alicante Archive, and Prime Bloom. Entries declare their own stable IDs, summaries, headlines, media, and links; their displayed numbers and the navigation count follow the collection order. Rainpane’s video selection is associated with its ID.
+
+MES Lite’s description and status are based on its [public README](https://github.com/tsieck/MES-Lite/blob/main/README.md). Its screenshot is the repository’s `docs/images/overview.jpg`, copied to `public/media/mes-lite-overview.jpg`. The window describes a local manufacturing workspace and links to local setup instructions, with fictional demo data identified in the screenshot caption.

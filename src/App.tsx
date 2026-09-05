@@ -15,11 +15,12 @@ import Instrument from "./components/Instrument";
 import Scene, { RainIcon, FogIcon, type Weather } from "./components/Scene";
 import { projects, type Project } from "./content";
 
-type FileId = "rainpane" | "alicante" | "prime" | "about" | "work";
-const fileIds: FileId[] = ["rainpane", "alicante", "prime"];
+type FileId = Project["id"] | "about" | "work";
 const getFile = (): FileId | null => {
   const id = window.location.hash.slice(1);
-  return [...fileIds, "about", "work"].includes(id as FileId)
+  return [...projects.map((project) => project.id), "about", "work"].includes(
+    id as FileId,
+  )
     ? (id as FileId)
     : null;
 };
@@ -33,26 +34,24 @@ function ProjectIndex() {
       <div className="project-index-list">
         {projects.map((project, i) => (
           <a
-            key={project.name}
+            key={project.id}
             className="project-entry"
-            href={`#${fileIds[i]}`}
+            href={`#${project.id}`}
             aria-label={`Open ${project.name} project`}
           >
-            <img src={project.image} width="132" height="88" alt="" />
+            <img
+              src={project.image}
+              width="132"
+              height="88"
+              alt=""
+              style={{ objectPosition: project.imagePosition }}
+            />
             <span className="project-entry-copy">
               <span className="project-number">
-                {project.number} / {project.year}
+                {String(i + 1).padStart(2, "0")} / {project.year}
               </span>
               <span className="project-name">{project.name}</span>
-              <span className="project-summary">
-                {
-                  [
-                    "Weather for your desktop",
-                    "A town, remembered",
-                    "Prime numbers making music",
-                  ][i]
-                }
-              </span>
+              <span className="project-summary">{project.summary}</span>
             </span>
             <ArrowTopRightIcon className="project-entry-arrow" />
           </a>
@@ -114,28 +113,28 @@ function ProjectFile({ project, index }: { project: Project; index: number }) {
   return (
     <>
       <p className="file-eyebrow">
-        Project {project.number} / {project.year}
+        Project {String(index + 1).padStart(2, "0")} / {project.year}
       </p>
       <h2 id="file-title">{project.name}</h2>
-      <p className="file-deck">
-        {
-          [
-            "A little weather for the world inside your screen.",
-            "Some places disappear. Their stories don’t have to.",
-            "What do prime numbers sound like?",
-          ][index]
-        }
-      </p>
-      {index === 0 ? (
+      <p className="file-deck">{project.headline}</p>
+      {project.id === "rainpane" ? (
         <RainpaneDemos />
       ) : (
-        <img
-          className="file-preview"
-          src={project.image}
-          alt={project.imageAlt}
-          width={project.imageWidth}
-          height={project.imageHeight}
-        />
+        <figure>
+          <img
+            className="file-preview"
+            src={project.image}
+            alt={project.imageAlt}
+            width={project.imageWidth}
+            height={project.imageHeight}
+            style={{ objectPosition: project.imagePosition }}
+          />
+          {project.imageCaption && (
+            <figcaption className="media-caption">
+              {project.imageCaption}
+            </figcaption>
+          )}
+        </figure>
       )}
       <p className="file-description">{project.description}</p>
       <div className="file-metadata">
@@ -145,19 +144,11 @@ function ProjectFile({ project, index }: { project: Project; index: number }) {
       <div className="file-links flex flex-wrap items-center gap-4">
         <a
           className="ink-button"
-          href={
-            index === 0
-              ? "https://github.com/tsieck/rainpane/releases"
-              : project.siteUrl
-          }
+          href={project.primaryLink.url}
           target="_blank"
           rel="noreferrer"
         >
-          {index === 0
-            ? "Download the alpha"
-            : index === 1
-              ? "Explore the archive"
-              : "Play Prime Bloom"}
+          {project.primaryLink.label}
           <ArrowTopRightIcon />
         </a>
         <a
@@ -237,7 +228,7 @@ function FileDialog({
       document.body.style.overflow = previousOverflow;
     };
   }, [file]);
-  const index = file ? fileIds.indexOf(file) : -1;
+  const index = projects.findIndex((project) => project.id === file);
   return (
     <dialog
       ref={dialog}
@@ -369,7 +360,10 @@ export default function App() {
           </a>
           <nav className="main-nav" aria-label="Main navigation">
             <a href="#work">
-              Work <span className="work-count">03</span>
+              Work{" "}
+              <span className="work-count">
+                {String(projects.length).padStart(2, "0")}
+              </span>
             </a>
             <a href="#about">About</a>
             <a href="mailto:travis@sieck.dev" className="hello-link">
