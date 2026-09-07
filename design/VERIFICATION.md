@@ -92,3 +92,9 @@ The two location captions were removed at the user's request. The name and “So
 - Updated the About reference to match the new selection. Existing `#prime` links open the current Work collection; `#stillroom` opens the new project directly.
 - The production preview showed all four entries, the correct links, and a loaded screenshot. Desktop and 390 × 844 phone layouts were inspected. On mobile, document client/scroll widths were both 390px and dialog client/scroll widths were both 335px; both project actions remained reachable.
 - TypeScript/Vite build, `git diff --check`, and browser console checks passed.
+
+## Broader GitHub collection link — 2026-09-07
+
+- Added a secondary “More on GitHub” link below the four featured projects. It opens the public `https://github.com/tsieck` profile in a new tab and uses the existing text-link styling.
+- Confirmed the public profile loads without signing in. The production preview retained four entries and the correct link destination; keyboard focus reached the new link. Desktop appearance was inspected, and 390px layout measurements showed no document or dialog overflow.
+- TypeScript/Vite build and `git diff --check` passed.

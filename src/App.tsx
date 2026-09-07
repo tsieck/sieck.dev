@@ -59,6 +59,18 @@ function ProjectIndex() {
           </a>
         ))}
       </div>
+      <div className="file-links">
+        <a
+          className="text-link"
+          href="https://github.com/tsieck"
+          target="_blank"
+          rel="noreferrer"
+        >
+          <GitHubLogoIcon />
+          More on GitHub
+          <ArrowTopRightIcon />
+        </a>
+      </div>
     </>
   );
 }

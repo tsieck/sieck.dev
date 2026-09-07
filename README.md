@@ -17,7 +17,7 @@ Vite prints the local address. Build with `npm run build`; preview the productio
 - Clear, Rain, and Fog change the scene independently of its time of day.
 - Pause freezes scene motion. The initial motion setting respects the browser’s reduced-motion preference.
 - Just the view hides the interface while the music continues. Show controls or Escape restores the interface and keyboard focus.
-- Work opens the project collection. MES Lite, Rainpane, Alicante Archive, and Stillroom each have their own overlay with original media and links. About opens the personal introduction. Project URLs remain shareable through their hashes; older `#prime` links open the current Work collection.
+- Work opens the project collection. MES Lite, Rainpane, Alicante Archive, and Stillroom each have their own overlay with original media and links. A quiet “More on GitHub” link below the collection opens the broader profile. About opens the personal introduction. Project URLs remain shareable through their hashes; older `#prime` links open the current Work collection.
 - Escape closes a project window and restores focus to the page.
 
 ## Drift
