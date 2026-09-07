@@ -84,3 +84,11 @@ The two location captions were removed at the user's request. The name and “So
 - The existing real-time lifecycle checks passed, with both contexts closed. All 11 offline synthesis checks passed (default RMS 0.01506, peak 0.08144; maximum-controls peak 0.48518).
 - TypeScript/Vite production build, `git diff --check`, and browser console checks passed.
 - Physical iPhone testing remains outstanding. Silent Mode is the likely cause, not a confirmed diagnosis for the reported device.
+
+## Stillroom replaces Prime Bloom — 2026-09-07
+
+- Confirmed Ambient Soundscapes is published as Stillroom, inspected its current README and live interface, and verified the source repository is public.
+- Replaced project 04 with Stillroom, including its description, status, live listening link, public source link, and a fresh 1265 × 712 screenshot of the live Velvet room / Rainy city interface. The remaining three projects retain their order.
+- Updated the About reference to match the new selection. Existing `#prime` links open the current Work collection; `#stillroom` opens the new project directly.
+- The production preview showed all four entries, the correct links, and a loaded screenshot. Desktop and 390 × 844 phone layouts were inspected. On mobile, document client/scroll widths were both 390px and dialog client/scroll widths were both 335px; both project actions remained reachable.
+- TypeScript/Vite build, `git diff --check`, and browser console checks passed.

@@ -18,6 +18,8 @@ import { projects, type Project } from "./content";
 type FileId = Project["id"] | "about" | "work";
 const getFile = (): FileId | null => {
   const id = window.location.hash.slice(1);
+  // Older shared Prime Bloom links lead to the current selection of work.
+  if (id === "prime") return "work";
   return [...projects.map((project) => project.id), "about", "work"].includes(
     id as FileId,
   )
@@ -192,7 +194,7 @@ function AboutFile() {
         <p>
           That instinct followed me here. Sometimes it becomes a practical tool.
           Sometimes it becomes rain on a desktop, an archive of a lost Colorado
-          mining camp, or prime numbers making music.
+          mining camp, or an instrument that composes as you listen.
         </p>
         <p>
           This is a little space for all of it. You’re welcome to stay a while.

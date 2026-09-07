@@ -34,8 +34,10 @@ All scene images and design references were made with the built-in image generat
 
 ## Project content
 
-Work leads with MES Lite, followed by Rainpane, Alicante Archive, and Prime Bloom. Entries declare their own stable IDs, summaries, headlines, media, and links; their displayed numbers and the navigation count follow the collection order. Rainpane’s video selection is associated with its ID.
+Work leads with MES Lite, followed by Rainpane, Alicante Archive, and Stillroom. Entries declare their own stable IDs, summaries, headlines, media, and links; their displayed numbers and the navigation count follow the collection order. Rainpane’s video selection is associated with its ID.
 
 MES Lite’s description and status are based on its [public README](https://github.com/tsieck/MES-Lite/blob/main/README.md). Its screenshot is the repository’s `docs/images/overview.jpg`, copied to `public/media/mes-lite-overview.jpg`. The window leads with the interactive browser demo and keeps the source link available. It describes a manufacturing workspace that visitors can explore without an account or installation, while acknowledging the local app option. Fictional demo data is identified in the screenshot caption.
 
 Rainpane’s entry reflects [stable release 0.1.13](https://github.com/tsieck/rainpane/releases/tag/v0.1.13). Its first video and Work thumbnail use the official `Rainpane-0.1.13-wet-glass.mp4` and `.jpg` release assets, copied unchanged into `public/media/`. The focus demo remains the second selection, as still linked by Rainpane’s current README. Downloads point to the stable `releases/latest` route.
+
+Stillroom replaces Prime Bloom as the deeper audio project. Its copy follows the [public repository](https://github.com/tsieck/ambient-soundscapes), and its primary action opens the [live browser instrument](https://tsieck.github.io/ambient-soundscapes/). `public/media/stillroom-project.jpg` is a screenshot of the live Velvet room preset and Rainy city scene, captured on 2026-09-07 and encoded as JPEG. The project uses `#stillroom`; older `#prime` links open Work. Prime Bloom's existing image stays available at its original URL.

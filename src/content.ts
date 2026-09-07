@@ -1,5 +1,5 @@
 export type Project = {
-  id: "mes-lite" | "rainpane" | "alicante" | "prime";
+  id: "mes-lite" | "rainpane" | "alicante" | "stillroom";
   name: string;
   summary: string;
   headline: string;
@@ -83,23 +83,24 @@ export const projects: Project[] = [
     imageHeight: 900,
   },
   {
-    id: "prime",
-    name: "Prime Bloom",
-    summary: "Prime numbers making music",
-    headline: "What do prime numbers sound like?",
+    id: "stillroom",
+    name: "Stillroom",
+    summary: "Ambient soundscapes that keep unfolding",
+    headline: "Music that unfolds as you listen.",
     category: "Generative ambient instrument",
     description:
-      "A contemplative audio-visual instrument that maps a polar prime spiral into a field of light and sparse ambient sound.",
-    status: "Published / Canvas + Web Audio",
+      "An ambient instrument that composes as you listen. Ten sound palettes combine layered synthesis, evolving harmonies, recurring melodic figures, and procedural rain. Shape the mix, space, and rhythm without restarting the performance, then save a variation to return to. Built with native Web Audio; no account or installation needed.",
+    status: "Browser instrument / 10 sound palettes",
     year: "2026",
-    repoUrl: "https://github.com/tsieck/Prime-Bloom",
+    repoUrl: "https://github.com/tsieck/ambient-soundscapes",
     primaryLink: {
-      label: "Play Prime Bloom",
-      url: "https://tsieck.github.io/Prime-Bloom/",
+      label: "Listen to Stillroom",
+      url: "https://tsieck.github.io/ambient-soundscapes/",
     },
-    image: "/media/prime-bloom-project.jpg",
-    imageAlt: "Prime Bloom's dark opening screen with warm serif typography.",
-    imageWidth: 1440,
-    imageHeight: 900,
+    image: "/media/stillroom-project.jpg",
+    imageAlt:
+      "Stillroom's Velvet room sound palette over a rainy cityscape, with playback, variation, and atmosphere controls.",
+    imageWidth: 1265,
+    imageHeight: 712,
   },
 ];
