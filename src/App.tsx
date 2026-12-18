@@ -185,7 +185,7 @@ export default function App() {
                   setStill(false);
                   setReplay((value) => value + 1);
                 }}
-                aria-label="Replay computer assembly"
+                aria-label="Replay animation"
               >
                 <ReloadIcon />
                 <span>Replay</span>

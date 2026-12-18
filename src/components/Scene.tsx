@@ -9,6 +9,13 @@ import {
   type Drop,
 } from "../scene/slowRain";
 import { fallbackComputer } from "../scene/fallback";
+import type { PelagicRenderer } from "../scene/pelagic/cameo.js";
+import {
+  WATERLINE,
+  waterlineCrtTime,
+  waterlinePhase,
+  waterlinePivot,
+} from "../scene/pelagicTiming";
 
 const experienceImmersed = (node: HTMLElement) =>
   node.closest(".experience")?.getAttribute("data-immersed") === "true";
@@ -27,19 +34,20 @@ export default memo(function Scene({
   const canvas = useRef<HTMLCanvasElement>(null);
   const stage = useRef<HTMLDivElement>(null);
   const [fallback, setFallback] = useState(false);
-  const startAt = timing.replayAt;
-  const [phase, setPhase] = useState(() => phaseAt(0));
+  const [phase, setPhase] = useState<string>(() => phaseAt(0));
   const settings = useRef({ night, still, reducedMotion });
-  const elapsed = useRef(still ? 0 : startAt);
+  const elapsed = useRef(night || still ? 0 : timing.replayAt);
   const lastReplay = useRef(replay);
+  const lastNight = useRef(night);
   settings.current = { night, still, reducedMotion };
   useEffect(() => {
-    if (lastReplay.current !== replay) {
-      elapsed.current = still ? 0 : startAt;
+    if (lastReplay.current !== replay || lastNight.current !== night) {
+      elapsed.current = night || still ? 0 : timing.replayAt;
       lastReplay.current = replay;
+      lastNight.current = night;
     }
     if (reducedMotion) elapsed.current = 0;
-  }, [replay, still, reducedMotion, startAt]);
+  }, [night, replay, still, reducedMotion]);
 
   useEffect(() => {
     const node = canvas.current,
@@ -66,7 +74,22 @@ export default memo(function Scene({
     let clearZones: { x: number; y: number; width: number; height: number }[] =
       [];
     let disposed = false;
-    let activePhase: ReturnType<typeof phaseAt> | null = null;
+    let activePhase: string | null = null;
+    let pelagic: PelagicRenderer | null = null;
+    let makePelagic: typeof import("../scene/pelagic/cameo.js").cameo | null = null;
+    let requestedPelagic = false;
+    let failedPelagic = false;
+    const useCrtOnly = () => {
+      failedPelagic = true;
+      elapsed.current = 0;
+      cachedState = "";
+      if (pelagic) {
+        const retired = pelagic;
+        pelagic = null;
+        // Context-loss callbacks can be raised while the renderer is active.
+        queueMicrotask(() => retired.dispose());
+      }
+    };
     let cachedState = "";
     let drops: Drop[] = [];
     let restingGlyphs: Glyph[] = [];
@@ -144,19 +167,35 @@ export default memo(function Scene({
       if (disposed || document.hidden) return;
       const delta = last ? Math.min((now - last) / 1000, 0.1) : 0;
       last = now;
-      const { night: dark, still: paused } = settings.current;
-      if (!paused) elapsed.current = (elapsed.current + delta) % timing.length;
-      const t = elapsed.current;
-      const currentPhase = phaseAt(t);
+      const { night: dark, still: paused, reducedMotion: reduced } = settings.current;
+      if (sampler && dark && !paused && !reduced && !requestedPelagic) {
+        requestedPelagic = true;
+        void import("../scene/pelagic/cameo.js")
+          .then(({ cameo }) => {
+            if (!disposed) makePelagic = cameo;
+          })
+          .catch(() => { if (!disposed) useCrtOnly(); });
+      }
+      const showWaterline = dark && !failedPelagic && !reduced;
+      const duration = showWaterline ? WATERLINE.length : timing.length;
+      if (!paused && !reduced) {
+        const next = (elapsed.current + delta) % duration;
+        elapsed.current = showWaterline && !makePelagic ? Math.min(next, WATERLINE.enter) : next;
+      }
+      const cycleTime = elapsed.current;
+      const t = showWaterline ? waterlineCrtTime(cycleTime) : cycleTime;
+      const inWater = showWaterline && cycleTime > WATERLINE.enter && cycleTime < WATERLINE.leave;
+      const crtPhase = phaseAt(t);
+      const currentPhase = inWater ? waterlinePhase(cycleTime) : crtPhase;
       if (activePhase !== currentPhase) {
         activePhase = currentPhase;
         setPhase(currentPhase);
       }
-      const state = `${t}-${dark}-${width}-${height}`;
+      const state = `${cycleTime}-${dark}-${reduced}-${width}-${height}-${!!makePelagic}`;
       if (sampler && now - lastPaint > 30 && state !== cachedState) {
         lastPaint = now;
         cachedState = state;
-        const angle = settings.current.reducedMotion ? 0 : pivotAngle(t);
+        const angle = reduced ? 0 : showWaterline ? waterlinePivot(cycleTime) : pivotAngle(t);
         // Small steps keep the slower turn visible. Reuse the resting sample
         // throughout the rain so every landing has the correct glyph index.
         if (angle === 0) {
@@ -180,7 +219,7 @@ export default memo(function Scene({
         for (let i = 0; i < glyphs.length; i++) {
           const glyph = glyphs[i];
           const pose =
-            currentPhase === "Holding"
+            crtPhase === "Holding"
               ? { x: glyph.x, y: glyph.y, alpha: 1 }
               : rainPose(drops[i], t);
           if (
@@ -215,6 +254,15 @@ export default memo(function Scene({
           ctx.fillText(glyph.character, pose.x, pose.y);
         }
         ctx.globalAlpha = 1;
+        if (inWater && makePelagic) {
+          try {
+            pelagic ??= makePelagic(useCrtOnly);
+            pelagic.draw(ctx, cycleTime, width, height, maskRain ? clearZones : []);
+          } catch {
+            // A second context is optional; the original CRT stays usable.
+            useCrtOnly();
+          }
+        }
       }
       frame = requestAnimationFrame(draw);
     };
@@ -236,6 +284,7 @@ export default memo(function Scene({
       cancelAnimationFrame(frame);
       resize.disconnect();
       document.removeEventListener("visibilitychange", visibility);
+      pelagic?.dispose();
       if (sampler) {
         sampler.canvas.removeEventListener("webglcontextlost", loseContext);
         sampler.dispose();
@@ -246,14 +295,14 @@ export default memo(function Scene({
   return (
     <section
       className="scene"
-      aria-label="A retro computer made of moving type"
+      aria-label="Night Shift: animated ASCII art"
     >
       <div className="scene-stage" ref={stage}>
         <canvas
           ref={canvas}
           hidden={fallback}
           role="img"
-          aria-label="A three-dimensional CRT monitor, desktop base, and chunky keyboard, shaded entirely with characters."
+          aria-label="An ASCII CRT dissolves into rain; in Night mode, the rain forms an underwater scene and a swimming humpback whale."
         />
         {fallback && (
           <pre
