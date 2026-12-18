@@ -158,8 +158,11 @@ export function createAscii(target, sea) {
   sheet.frustumCulled = false;
   scene.add(sheet);
   const resize = (w, h, detail) => {
-    const cells = Math.min(430, Math.max(130, w / 5.5));
-    const cols = Math.round(Math.min(580, cells * detail));
+    // Preserve the original density on regular displays; increase it on wide displays
+    // independently of the physical output buffer and cap the sampling targets.
+    const wide = Math.max(0, w - 1600);
+    const cells = Math.max(130, Math.min(w, 1600) / 5.5 + wide / 8);
+    const cols = Math.round(Math.min(740, cells * detail));
     const rows = Math.min(610, Math.max(12, Math.round((cols * h) / w / 1.49)));
     uniforms.uGrid.value.set(cols, rows);
     target.setSize(2 * cols, 2 * rows);

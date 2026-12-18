@@ -17,7 +17,7 @@ export function cameo(onContextLoss) {
   const ocean=createOcean(stage,sky), shoals=createShoals(T,stage);
   const {swim,whale,getEye}=createWhale(stage);
   const ascii=createAscii(target,sea);
-  let sw=0,sh=0, incoming=[], shedding=[];
+  let sw=0,sh=0,sd=0, incoming=[], shedding=[];
   const blend=document.createElement('canvas'), mask=document.createElement('canvas');
   const bctx=blend.getContext('2d'), mctx=mask.getContext('2d');
   if(!bctx||!mctx){render.dispose();render.forceContextLoss();throw new Error("Pelagic needs a canvas");}
@@ -32,16 +32,20 @@ export function cameo(onContextLoss) {
     const narrow=w/h<.93;
     const inQuietZone=(x,y)=>quietZones.some(z=>x>=z.x&&x<=z.x+z.width&&y>=z.y&&y<=z.y+z.height);
     const reveal=rise*(1-retreat), immersion=1;
-    if(w!==sw||h!==sh) {
-      sw=w;sh=h;
-      const scale=Math.min(1,1600/w,1000/h);
-      render.setSize(Math.max(2,Math.round(w*scale)),Math.max(2,Math.round(h*scale)),false);
+    // Preserve glyph edges without an unbounded DPR^2 cost on ultrawide displays.
+    const dpr=Math.min(2,Math.max(1,ctx.canvas.width/w));
+    if(w!==sw||h!==sh||dpr!==sd) {
+      sw=w;sh=h;sd=dpr;
+      const scale=Math.min(dpr,Math.sqrt(8_000_000/(w*h)),4480/w,4480/h);
+      const rw=Math.max(2,Math.floor(w*scale)),rh=Math.max(2,Math.floor(h*scale));
+      render.setSize(rw,rh,false);
       cam.aspect=w/h;
       incoming=[];shedding=[];
-      blend.width=w;blend.height=h;mask.width=Math.max(2,Math.ceil(w/7));mask.height=Math.max(2,Math.ceil(h/7));
+      blend.width=rw;blend.height=rh;bctx.setTransform(rw/w,0,0,rh/h,0,0);
+      mask.width=Math.max(2,Math.ceil(w/7));mask.height=Math.max(2,Math.ceil(h/7));
       maskPixels=mctx.createImageData(mask.width,mask.height);
       cam.fov=2*Math.atan(((narrow?17.7:22.4)/cam.aspect)/42)*180/Math.PI;cam.updateProjectionMatrix();
-      ascii.resize(w*scale,h*scale,1.02);
+      ascii.resize(w,h,Math.min(1.02,rw/w*1.5));
     }
     const age=(t-7.5)*.88;
     const assemblyStart=11.9, assemblyEnd=19.9, startHeight=.186, endHeight=.710;
@@ -66,10 +70,11 @@ export function cameo(onContextLoss) {
     render.setRenderTarget(target);render.render(stage,cam);
     if(t<assemblyEnd && !incoming.length){
       const tw=target.width,th=target.height,b=new Uint8Array(tw*th*4);
+      const keep=Math.min(1,(Math.max(130,Math.min(1600,1000*w/h,w)/5.5)*1.02/(tw/2))**2);
       render.readRenderTargetPixels(target,0,0,tw,th,b);
       for(let y=1;y<th-1;y+=2)for(let x=1;x<tw-1;x+=2){
         const j=(y*tw+x)*4, id=x+y*tw, z=r(id);
-        if(b[j+3]<100||b[j+3]>229||z>.48)continue;
+        if(b[j+3]<100||b[j+3]>229||z>.48*keep)continue;
         const yd=y/th, cellY=(1-yd)*h;
         const at=assemblyStart+(yd+.075*(r(id+17)-.5)-startHeight)/(endHeight-startHeight)*(assemblyEnd-assemblyStart);
         if(at<assemblyStart-.6 || at>assemblyEnd)continue;
@@ -78,10 +83,11 @@ export function cameo(onContextLoss) {
     }
     if(t>=60.5 && !shedding.length){
       const tw=target.width,th=target.height,b=new Uint8Array(tw*th*4);
+      const keep=Math.min(1,(Math.max(130,Math.min(1600,1000*w/h,w)/5.5)*1.02/(tw/2))**2);
       render.readRenderTargetPixels(target,0,0,tw,th,b);
       for(let y=1;y<th-1;y+=2)for(let x=1;x<tw-1;x+=2){
         const j=(y*tw+x)*4,id=x+y*tw,z=r(id+89),lim=x/tw;
-        if(b[j+3]<100||b[j+3]>229||z>.40)continue;
+        if(b[j+3]<100||b[j+3]>229||z>.40*keep)continue;
         const end=lim+.087*(r(id+18)-.5), u=(1.05-end)/.87;
         let lo=0,hi=1;
         for(let k=0;k<10;k++){const m=(lo+hi)/2;if(m*m*(3-2*m)<u)lo=m;else hi=m;}
@@ -93,7 +99,9 @@ export function cameo(onContextLoss) {
     ascii.uniforms.uEye.value.set(.5+.5*eye.x,.5+.5*eye.y);
     render.setRenderTarget(null);render.render(ascii.scene,ascii.camera);
     const dest=ctx;
-    ctx=bctx;ctx.clearRect(0,0,w,h);
+    // Only allocate a compositing pass when the moving waterline needs it.
+    const needsMask=reveal<.999;
+    if(needsMask){ctx=bctx;ctx.clearRect(0,0,w,h);}
     ctx.save();
     ctx.globalAlpha=immersion;ctx.drawImage(render.domElement,0,0,w,h);
     if(t>=9.2 && t<=assemblyEnd && incoming.length){
@@ -132,7 +140,7 @@ export function cameo(onContextLoss) {
     }
     ctx.restore();
     let edge=-1;
-    if(reveal<.999){
+    if(needsMask){
       const data=maskPixels.data, mw=mask.width,mh=mask.height;
       edge=mix(-.17,1.18,reveal);
       for(let y=0;y<mh;y++)for(let x=0;x<mw;x++){
@@ -145,7 +153,7 @@ export function cameo(onContextLoss) {
       ctx.globalCompositeOperation='destination-in';ctx.drawImage(mask,0,0,w,h);
       ctx.globalCompositeOperation='source-over';
     }
-    dest.save();dest.drawImage(blend,0,0,w,h);
+    dest.save();if(needsMask)dest.drawImage(blend,0,0,w,h);
     dest.font='400 9px "IBM Plex Mono", monospace';dest.textAlign='center';dest.textBaseline='middle';
     if(edge>=-.10&&edge<=1.08){
       const leaving=t>=63, strength=Math.sin(Math.PI*Math.max(0,Math.min(1,reveal)));
